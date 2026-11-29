@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History } from "lucide-react";
+import { Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History, ChevronRight, Activity } from "lucide-react";
 import { hexToRgba, COLORS } from "../theme.js";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import * as engine from "../run/engine.js";
@@ -9,6 +9,10 @@ import { st, oswald, Card, Label, Btn, Chip, Row, WorkoutShape, StepsList, Notic
 import { RemindersCard } from "./Reminders.jsx";
 import { targetMinutesNote } from "./planText.js";
 import { loadTempC, warmupContext } from "../runui/RunHome.jsx";
+import { loadRecoveryMap } from "../lib/recovery.js";
+import { BodySide } from "../components/BodyMap.jsx";
+import { STAGE_COLORS } from "../theme.js";
+import { readinessGroups, readinessLines, coachMessage, upcoming } from "./coach.js";
 
 /* ---------------------------------------------------------------
    PLAN HOME
@@ -29,9 +33,6 @@ export const LIFE_CHIPS = [
   { kind: "tired", label: "I feel really tired" },
   { kind: "feedback", label: "Too hard / too easy" },
 ];
-
-// The chips on Plan home: the common changes only. "More changes" opens the full list.
-export const HOME_LIFE_CHIPS = LIFE_CHIPS.filter((c) => ["missed", "illness", "tired", "injury"].includes(c.kind));
 
 const PHASE_WORD = { base: "Base", build: "Build", peak: "Peak", taper: "Taper", race: "Race week", recovery: "Recovery" };
 
@@ -121,91 +122,6 @@ function GymBlock({ gym, nav, afterRun, testId }) {
           </Btn>
         </div>
       )}
-    </div>
-  );
-}
-
-function TodayCard({ data, nav, afterRun, tempC }) {
-  const { plan, master, units, jargon, pace, today, profile } = data;
-  const info = todayInfoFor(plan, today, master);
-  const notStarted = plan && today < plan.startIso;
-  const ended = plan && !info.day && !notStarted;
-  return (
-    <Card testId="today-card" accent>
-      <Row style={{ justifyContent: "space-between", marginBottom: 10 }}>
-        <span style={st.label()}>Today · {engine.fmtDate(today)}</span>
-        {jargon && info.week && <span data-testid="today-phase" style={{ ...st.label(), color: COLORS.accent }}>Week {info.week.n} · {phaseName(info.week)}</span>}
-      </Row>
-      {notStarted && <div style={{ ...st.text(), marginBottom: 10 }}>Your plan starts on {engine.fmtDate(plan.startIso)}. Rest or do an easy activity until then.</div>}
-      {ended && <div style={{ ...st.text(), marginBottom: 10 }}>Your plan has ended. Choose a new goal in Plan setup.</div>}
-      {info.run && <RunBlock run={info.run} units={units} jargon={jargon} pace={pace} plan={plan} nav={nav} testId="today-run" profile={profile} tempC={tempC} />}
-      {info.run && info.gym && <div style={{ height: 1, background: COLORS.line, margin: "14px 0" }} />}
-      {info.gym && <GymBlock gym={info.gym} nav={nav} afterRun={afterRun} testId="today-gym" />}
-      {!info.run && !info.gym && info.day && (
-        <div data-testid="today-rest">
-          <div style={st.title(20)}>{info.day.type === "rest" ? "Rest day" : info.day.title}</div>
-          <div style={{ ...st.body(), marginTop: 6 }}>{info.day.why}</div>
-          {info.day.adjusted && <div style={{ ...st.body(), marginTop: 6, color: COLORS.accent }}>Changed: {info.day.adjusted}</div>}
-        </div>
-      )}
-      {!info.run && info.nextRun && (
-        <div data-testid="next-run" style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${COLORS.line}` }}>
-          <div style={{ ...st.label(), marginBottom: 6 }}>Next run · {engine.fmtDate(info.nextRun.iso)}</div>
-          <RunBlock run={info.nextRun} units={units} jargon={jargon} pace={pace} plan={plan} nav={nav} testId="next-run-block" compact profile={profile} tempC={tempC} />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function WeekStrip({ data, nav }) {
-  const { plan, today, master } = data;
-  let week = plan ? engine.weekOf(plan, today) : null;
-  if (plan && !week && today < plan.startIso) week = plan.weeks[0];
-  const monday = week ? week.startIso : engine.mondayOf(today);
-  const days = WEEK_ORDER.map((dow, i) => {
-    const iso = engine.addDays(monday, i);
-    const d = week ? week.days[i] : null;
-    const gym = d ? d.gym : master && (master.gymDays || []).find((g) => Number(g.day) === dow);
-    return { iso, dow, d, gym };
-  });
-  return (
-    <div data-testid="week-strip" style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 6 }}>
-      {days.map(({ iso, dow, d, gym }) => {
-        const isToday = iso === today;
-        const run = d && engine.isRun(d);
-        const hard = d && (d.intensity === "hard" || d.intensity === "race" || d.intensity === "long");
-        return (
-          <button
-            key={iso}
-            data-testid={`strip-${iso}`}
-            onClick={() => nav.go("plan:week", { iso })}
-            aria-label={`${DAY_LONG[dow]}${run ? `: ${d.title}` : ""}${gym ? `, gym` : ""}`}
-            style={{
-              minHeight: 72,
-              borderRadius: 10,
-              background: isToday ? hexToRgba(COLORS.accent, 0.12) : COLORS.surface,
-              border: `1px solid ${isToday ? COLORS.accent : COLORS.line}`,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "flex-start",
-              gap: 4,
-              padding: "6px 0",
-              minWidth: 0,
-            }}
-          >
-            <span style={{ ...st.label(), fontSize: 10, letterSpacing: 0.6, color: isToday ? COLORS.accent : COLORS.textDim }}>{DAY_SHORT[dow]}</span>
-            <span style={{ ...st.mono(12), color: COLORS.text }}>{Number(iso.slice(8))}</span>
-            <span style={{ display: "flex", gap: 3, alignItems: "center", height: 14 }}>
-              {run && (
-                d.done ? <Check size={13} color={COLORS.ok} /> : <span style={{ width: d.intensity === "long" ? 12 : 9, height: 9, borderRadius: 5, background: hard ? COLORS.accent : "transparent", border: `1.5px solid ${COLORS.accent}` }} />
-              )}
-              {gym && (d && d.gymDone ? <Check size={13} color={COLORS.ok} /> : <Dumbbell size={11} color={COLORS.textDim} />)}
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -328,6 +244,129 @@ function NiggleFollowUp({ data, nav }) {
   );
 }
 
+/* ---------- design 5: the coach summary ---------- */
+
+function CoachHeadline({ msg, today }) {
+  return (
+    <div data-testid="coach-headline" style={{ padding: "6px 2px 4px" }}>
+      <div style={st.label()}>{engine.fmtDate(today)}</div>
+      <h1 data-testid="coach-title" style={{ margin: "4px 0 6px", fontFamily: oswald, fontWeight: 500, fontSize: 36, lineHeight: 1.05, textTransform: "uppercase", letterSpacing: 0.5, color: COLORS.text }}>
+        {msg.headline}
+      </h1>
+      {msg.lines.map((l, i) => (
+        <p key={i} data-testid="coach-line" style={{ margin: "0 0 4px", fontSize: 15.5, lineHeight: 1.45, color: COLORS.text }}>
+          {l}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/* The muscle readiness map, small, with one line for each stage. Tap it for the Body screen. */
+function BodyCard({ groups, nav }) {
+  const lines = readinessLines(groups);
+  return (
+    <button
+      data-testid="body-card"
+      onClick={() => nav.go("plan:body", {})}
+      aria-label="Muscle readiness. Open the body map."
+      style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 12, marginBottom: 12, color: COLORS.text }}
+    >
+      <div style={{ width: 170, flexShrink: 0, display: "flex", gap: 4 }} aria-hidden="true">
+        <BodySide label="Front" view="front" stages={groups.stages} selected={null} onSelect={() => {}} compact />
+        <BodySide label="Back" view="back" stages={groups.stages} selected={null} onSelect={() => {}} compact />
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+        {lines.map((l) => (
+          <div key={l.stage} data-testid={`body-line-${l.stage}`}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: oswald, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.3 }}>
+              <span style={{ width: 9, height: 9, borderRadius: 2.5, background: STAGE_COLORS[l.stage], flexShrink: 0 }} />
+              {l.label}
+            </div>
+            <div style={{ ...st.body(), fontSize: 12 }}>{l.text}</div>
+          </div>
+        ))}
+        <span style={{ ...st.label(), color: COLORS.accent, display: "flex", alignItems: "center", gap: 2 }}>
+          Body map <ChevronRight size={13} />
+        </span>
+      </div>
+    </button>
+  );
+}
+
+/* The next sessions after today. A run shows its warm-up. */
+function ComingUp({ items, data, nav, tempC }) {
+  const { plan, units, profile } = data;
+  if (!items.length) return null;
+  return (
+    <div data-testid="coming-up" style={{ marginBottom: 12 }}>
+      <Label style={{ marginTop: 4 }}>Coming up</Label>
+      {items.map((it) => {
+        const dow = engine.weekdayOf(it.iso);
+        let title, detail, warmText = null, accent = false;
+        if (it.kind === "run") {
+          const r = it.run;
+          title = r.title;
+          accent = true;
+          detail = [r.km ? engine.fmtKm(r.km, units) : null, r.min ? `about ${r.min} min` : null].filter(Boolean).join(" · ");
+          const w = engine.warmupFor(r, warmupContext(plan, profile, tempC));
+          if (w) warmText = w.kind === "easy" ? "Warm-up: start slowly, then the run" : `Warm-up: ${w.minutes} min before the main part`;
+        } else {
+          title = gymLabel(it.gym);
+          detail = it.gym.note || "Gym session";
+        }
+        return (
+          <button
+            key={`${it.iso}-${it.kind}`}
+            data-testid={`coming-${it.kind}-${it.iso}`}
+            onClick={() => nav.go("plan:week", { iso: it.iso })}
+            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: 14, marginBottom: 8, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, color: COLORS.text }}
+          >
+            <span style={{ width: 44, display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+              <span style={{ ...st.label(), fontSize: 11 }}>{DAY_SHORT[dow]}</span>
+              <span style={{ ...st.mono(17), color: COLORS.text }}>{Number(it.iso.slice(8))}</span>
+            </span>
+            <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span style={{ ...st.title(16), color: accent ? COLORS.accent : COLORS.text }}>{title}</span>
+              {detail && <span style={{ ...st.body(), fontSize: 12.5 }}>{detail}</span>}
+              {warmText && <span data-testid="coming-warmup" style={{ ...st.body(), fontSize: 12.5, color: COLORS.text }}>{warmText}</span>}
+            </span>
+            <ChevronRight size={18} color={COLORS.textDim} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* This week as 7 dots. Filled: hard or long run. Ring: easy run. Grey: gym. */
+function WeekDots({ data, nav }) {
+  const { plan, today, master } = data;
+  let week = plan ? engine.weekOf(plan, today) : null;
+  if (plan && !week && today < plan.startIso) week = plan.weeks[0];
+  const monday = week ? week.startIso : engine.mondayOf(today);
+  return (
+    <div data-testid="week-dots" style={{ display: "flex", justifyContent: "space-between", padding: "4px 6px 14px" }}>
+      {WEEK_ORDER.map((dow, i) => {
+        const iso = engine.addDays(monday, i);
+        const d = week ? week.days[i] : null;
+        const gym = d ? d.gym : master && (master.gymDays || []).find((g) => Number(g.day) === dow);
+        const run = d && engine.isRun(d);
+        const hard = run && (d.intensity === "hard" || d.intensity === "race" || d.intensity === "long");
+        const isToday = iso === today;
+        const fill = run ? (hard ? COLORS.accent : "transparent") : gym ? COLORS.textDim : "transparent";
+        const ring = run ? COLORS.accent : gym ? COLORS.textDim : COLORS.line;
+        return (
+          <button key={iso} data-testid={`dot-${iso}`} onClick={() => nav.go("plan:week", { iso })} aria-label={`${DAY_LONG[dow]}${run ? `: ${d.title}` : ""}${gym ? ", gym" : ""}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 40, minHeight: 44, padding: 0 }}>
+            <span style={{ ...st.label(), fontSize: 11, color: isToday ? COLORS.accent : COLORS.textDim }}>{DAY_SHORT[dow]}</span>
+            {(run && d.done) || (gym && d && d.gymDone && !run) ? <Check size={13} color={COLORS.ok} /> : <span style={{ width: 12, height: 12, borderRadius: 6, background: fill, border: `2px solid ${ring}`, boxSizing: "border-box" }} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* The two setup steps, in order: your week (days and programme), then your
    running goal. Each shows until it is done. */
 function SetupSteps({ data, nav }) {
@@ -359,6 +398,72 @@ function SetupSteps({ data, nav }) {
   return null;
 }
 
+/* Design 5: the coach summary, the body map, what comes next and the week. */
+function CoachHome({ data, nav, afterRun, tempC, refresh }) {
+  const [dates, setDates] = useState(null);
+  useEffect(() => {
+    let off = false;
+    loadRecoveryMap().then((m) => !off && setDates(m)).catch(() => !off && setDates({}));
+    // The bands are in hours: move the map on by itself, as Lift did.
+    const id = setInterval(() => loadRecoveryMap().then((m) => !off && setDates(m)).catch(() => {}), 60000);
+    return () => {
+      off = true;
+      clearInterval(id);
+    };
+  }, [nav.reloadKey]);
+  const { plan, master, today, units, jargon, pace, profile } = data;
+  const hasWeek = !!(plan || (master && master.use));
+  const groups = readinessGroups(dates || {});
+  const info = todayInfoFor(plan, today, master);
+  const items = upcoming(plan, master, today, 2);
+  const ended = plan && !info.day && today >= plan.startIso;
+  const msg = ended
+    ? { headline: "Plan finished", lines: ["Your plan has ended. Choose a new goal in Your goal."] }
+    : coachMessage({ info, plan, today, groups, next: items[0], label: gymLabel });
+  const showMap = !(nav.settings && nav.settings.showBodyMap === false);
+  const todaySession = (info.run && !info.run.done) || (info.gym && !info.gym.done);
+  return (
+    <>
+      {hasWeek && <CoachHeadline msg={msg} today={today} />}
+      {hasWeek && todaySession && (
+        <Card testId="today-card" accent>
+          {info.run && !info.run.done && <RunBlock run={info.run} units={units} jargon={jargon} pace={pace} plan={plan} nav={nav} testId="today-run" profile={profile} tempC={tempC} />}
+          {info.run && !info.run.done && info.gym && !info.gym.done && <div style={{ height: 1, background: COLORS.line, margin: "14px 0" }} />}
+          {info.gym && !info.gym.done && <GymBlock gym={info.gym} nav={nav} afterRun={afterRun} testId="today-gym" />}
+        </Card>
+      )}
+      <NiggleFollowUp data={data} nav={nav} />
+      <ConflictNotice data={data} nav={nav} refresh={refresh} />
+      {showMap && dates && <BodyCard groups={groups} nav={nav} />}
+      {hasWeek && <ComingUp items={items} data={data} nav={nav} tempC={tempC} />}
+      {hasWeek && <WeekDots data={data} nav={nav} />}
+      {plan && (
+        <Btn kind="secondary" testId="something-changed" onClick={() => nav.go("plan:life", {})}>
+          <Activity size={16} /> Something changed?
+        </Btn>
+      )}
+      <div style={{ display: "flex", gap: 8, margin: "10px 0 6px" }}>
+        <Btn kind="secondary" small testId="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ flex: 1 }}>
+          <CalendarDays size={15} /> Your week
+        </Btn>
+        <Btn kind="secondary" small testId="link-setup" onClick={() => nav.go("plan:setup", {})} style={{ flex: 1 }}>
+          <Trophy size={15} /> {plan ? plan.goalName : "Your goal"}
+        </Btn>
+      </div>
+      {plan && (
+        <div style={{ display: "flex", justifyContent: "center", gap: 18, margin: "4px 0 10px" }}>
+          <button data-testid="link-week" onClick={() => nav.go("run:plan", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+            All weeks
+          </button>
+          <button data-testid="link-changes" onClick={() => nav.go("plan:changes", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+            What changed and why
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function PlanHome({ nav }) {
   const [data, refresh] = usePlanData(nav);
   const [afterRun, setAfterRun] = useState(false);
@@ -382,48 +487,7 @@ export function PlanHome({ nav }) {
       ) : (
         <>
           <SetupSteps data={data} nav={nav} />
-          {(data.plan || (data.master && data.master.gymDays && data.master.gymDays.length > 0)) && <TodayCard data={data} nav={nav} afterRun={afterRun} tempC={tempC} />}
-          <NiggleFollowUp data={data} nav={nav} />
-          <ConflictNotice data={data} nav={nav} refresh={refresh} />
-          {data.plan && (
-            <>
-              <Label>Something changed?</Label>
-              <div data-testid="life-chips" style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                {HOME_LIFE_CHIPS.map((c) => (
-                  <Chip key={c.kind} testId={`life-${c.kind}`} onClick={() => nav.go("plan:life", { kind: c.kind })}>
-                    {c.label}
-                  </Chip>
-                ))}
-                <Chip testId="life-more" onClick={() => nav.go("plan:life", {})}>
-                  More changes
-                </Chip>
-              </div>
-            </>
-          )}
-          {(data.plan || data.master) && (
-            <>
-              <Label>{data.plan && data.today < data.plan.startIso ? "First week of the plan" : "This week"}</Label>
-              <WeekStrip data={data} nav={nav} />
-              <div style={{ ...st.body(), fontSize: 11.5, marginBottom: 12 }}>Filled mark: hard or long run. Ring: easy run. Dumbbell: gym.</div>
-            </>
-          )}
-          <Label>Plan</Label>
-          <LinkRow testId="link-your-week" icon={<CalendarDays size={17} color={COLORS.accent} />} onClick={() => nav.go("plan:your-week", {})}>
-            Your week: days and programme
-          </LinkRow>
-          <LinkRow testId="link-setup" icon={<Trophy size={17} color={COLORS.accent} />} onClick={() => nav.go("plan:setup", {})}>
-            {data.plan ? `Your goal: ${data.plan.goalName}` : "Set your running goal"}
-          </LinkRow>
-          {data.plan && (
-            <LinkRow testId="link-week" icon={<ClipboardList size={17} color={COLORS.accent} />} onClick={() => nav.go("run:plan", {})}>
-              All weeks of the plan
-            </LinkRow>
-          )}
-          {data.plan && (
-            <LinkRow testId="link-changes" icon={<History size={17} color={COLORS.accent} />} onClick={() => nav.go("plan:changes", {})}>
-              What changed and why
-            </LinkRow>
-          )}
+          <CoachHome data={data} nav={nav} afterRun={afterRun} tempC={tempC} refresh={refresh} />
           <Label>Reminders</Label>
           <RemindersCard nav={nav} />
           <div style={{ ...st.body(), fontSize: 11.5, marginTop: 16 }}>

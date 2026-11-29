@@ -23,6 +23,25 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.5.0",
+    released: "2026-11-29",
+    headline: "A new Plan home: one clear message, your body map and what comes next.",
+    items: [
+      {
+        title: "One message for today",
+        body: "Plan home starts with one line about today: run, gym or rest. It also says when your legs are not fully recovered.",
+      },
+      {
+        title: "The muscle map is on Plan home",
+        body: "The muscle readiness map moved from Lift home to Plan home. It shows which areas need more rest. Tap it for the full map. If you only lift, the map stays on Lift home.",
+      },
+      {
+        title: "Coming up, with warm-ups",
+        body: "Plan home shows your next two sessions. Each run shows its warm-up.",
+      },
+    ],
+  },
+  {
     version: "2.4.0",
     released: "2026-11-27",
     headline: "A simpler Plan and Run. Run is now in beta.",

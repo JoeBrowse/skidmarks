@@ -107,7 +107,7 @@ export function SettingsScreen({ settings, onChange, onBack, onViewColour, onVie
   const items = [
     { key: "showLastSet", label: "Last Top Set", desc: "Show your last top set for each exercise." },
     { key: "showSetTicks", label: "Set Tick Boxes", desc: "Show the tick box next to each set and warm-up. When this is off, the list is simpler. The app saves what you type in both cases. But the rest timer does not start automatically." },
-    { key: "showBodyMap", label: "Muscle Readiness Map", desc: "Show the body diagram on the home screen." },
+    { key: "showBodyMap", label: "Muscle Readiness Map", desc: "Show the body diagram on Plan home. If you only lift, it shows on Lift home." },
     // Auto-start, sound and vibration moved to Training Defaults, next to
     // the rest lengths themselves — the timer is one subject, not three
     // switches scattered down a list.
