@@ -11,10 +11,13 @@ import { FormGauge } from "../components/FormGauge.jsx";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import { LiftToday } from "../plan/LiftToday.jsx";
 import { loadSummary, weekStreak, runnerMaxHR } from "../shared/load.js";
-import { listActivities } from "../shared/store.js";
+import { listActivities, getKey, KEYS } from "../shared/store.js";
 
 export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, onStartTemplate, onResumeWorkout, onViewSettings, onViewSuggested, onViewVolume, onViewStreak, onViewOneRM, onViewExerciseDb, onOpenProgramme, onStartProgrammeDay, onViewProgrammeStats, onNewProgramme, reloadKey, activeProgramme, settings, mode, onModeChange, setupCard }) {
   const [dates, setDates] = useState({});
+  // Version 2.5: the muscle map moved to Plan home for people who use Plan
+  // (running, or both). Lift home keeps it for people who only lift.
+  const [mapOnPlan, setMapOnPlan] = useState(false);
   const [loading, setLoading] = useState(true);
   const [recentSessions, setRecentSessions] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -46,6 +49,8 @@ export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, o
       setFinishedProgrammes([...finished].reverse());
       const map = await loadRecoveryMap();
       setDates(map);
+      const master = await getKey(KEYS.masterPlan, null);
+      setMapOnPlan(!!(master && (master.use === "both" || master.use === "run")));
       // One list for the Form gauge and the week streak (src/shared/).
       const everything = await listActivities(settings);
       setForm(loadSummary(everything, { settings, maxHR: await runnerMaxHR() }));
@@ -247,7 +252,16 @@ export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, o
         </div>
         <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 16 }}>
         </div>
-        {settings.showBodyMap && (
+        {settings.showBodyMap && mapOnPlan && (
+          <button
+            data-testid="map-on-plan"
+            onClick={() => onModeChange && onModeChange("plan")}
+            style={{ width: "100%", minHeight: 44, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, color: COLORS.text, fontSize: 13 }}
+          >
+            The muscle map is on Plan home <ChevronRight size={15} color={COLORS.textDim} />
+          </button>
+        )}
+        {settings.showBodyMap && !mapOnPlan && (
           loading ? (
             <div style={{ color: COLORS.textDim, textAlign: "center", padding: 20 }}>Loading…</div>
           ) : (
