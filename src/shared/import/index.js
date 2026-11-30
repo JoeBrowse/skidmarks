@@ -255,3 +255,31 @@ export function groupSkipped(skipped) {
   }
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
+
+/* ---------- one activity, not saved (version 2.6) ----------
+   readOneActivity(file): reads one FIT, GPX or TCX file (also .gz, or a
+   ZIP that holds one), and returns the store input of its LAST activity,
+   NOT saved. The "Log a run" screen shows it on the run summary, where
+   the user adds the effort, the feel and a note, and then saves it.
+   Throws an Error with an STE message when the file has no activity. */
+export async function readOneActivity(file, options = {}) {
+  let input;
+  try {
+    input = await readInput(file);
+  } catch (e) {
+    throw new Error("The app cannot open this file.");
+  }
+  const { sources } = await expandInputs([input]);
+  if (!sources.length) throw new Error("This file is not a FIT, GPX or TCX activity file.");
+  const found = [];
+  for (const src of sources) {
+    try {
+      for (const p of await parseSource(src, options)) found.push(toStoreActivity(p, { origin: src.origin, sourceFile: src.path }));
+    } catch (e) {
+      /* try the next file in the archive */
+    }
+  }
+  if (!found.length) throw new Error("The app cannot read an activity in this file.");
+  found.sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
+  return found[found.length - 1];
+}

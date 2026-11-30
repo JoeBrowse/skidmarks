@@ -248,11 +248,14 @@ export function SummaryScreen({ nav }) {
         </div>
       )}
 
-      <div style={S.card()}>
-        <div style={{ ...S.title(), marginBottom: 8 }}>Splits</div>
-        <SplitsTable splits={run.splits} units={units} />
-        {run.laps && run.laps.length > 0 && <div style={{ ...S.body(), marginTop: 8 }}>{run.laps.length} lap{run.laps.length === 1 ? "" : "s"}: {run.laps.map((l) => fmtDuration(l.sec)).join(", ")}</div>}
-      </div>
+      {/* A typed run has no splits (run:log, version 2.6). */}
+      {run.recordedWith !== "typed" && (
+        <div style={S.card()}>
+          <div style={{ ...S.title(), marginBottom: 8 }}>Splits</div>
+          <SplitsTable splits={run.splits} units={units} />
+          {run.laps && run.laps.length > 0 && <div style={{ ...S.body(), marginTop: 8 }}>{run.laps.length} lap{run.laps.length === 1 ? "" : "s"}: {run.laps.map((l) => fmtDuration(l.sec)).join(", ")}</div>}
+        </div>
+      )}
 
       {/* Simple mode hides zones, except when the user typed real heart-rate values. */}
       {zoneSec && (!demo || (nav.settings && nav.settings.appMode === "advanced")) && (

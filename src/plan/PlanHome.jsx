@@ -79,8 +79,8 @@ function RunBlock({ run, units, jargon, pace, plan, nav, testId, compact, profil
       {!compact && <WarmupBlock warmup={warm} testId={`${testId}-warmup`} />}
       {!compact && !done && run.type !== "race" && (
         <div style={{ marginTop: 12 }}>
-          <Btn testId="start-run" onClick={() => nav.go("run:record", { iso: run.iso, mode: "plan" })}>
-            <Play size={18} /> Start run
+          <Btn testId="start-run" onClick={() => nav.go("run:log", { iso: run.iso, workout: run })}>
+            <Play size={18} /> Start or log this run
           </Btn>
         </div>
       )}

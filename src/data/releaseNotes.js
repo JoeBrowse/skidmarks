@@ -23,6 +23,25 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.6.0",
+    released: "2026-11-30",
+    headline: "Log a run three ways: record it, import it from your watch, or type it.",
+    items: [
+      {
+        title: "Start or log this run",
+        body: "Tap the run on Plan home. Choose how to log it: record it in the app with voice cues, import the file from your watch app or Strava, or type the time and the distance.",
+      },
+      {
+        title: "Import from your watch",
+        body: "Record the run with your watch app. Then import its FIT, GPX or TCX file. The app fills in the time, distance, splits and heart rate. You add how hard it was and a note. The planned run is then done.",
+      },
+      {
+        title: "Type the stats",
+        body: "No recording? Type the time and the distance, then how hard it was and a note.",
+      },
+    ],
+  },
+  {
     version: "2.5.0",
     released: "2026-11-29",
     headline: "A new Plan home: one clear message, your body map and what comes next.",
