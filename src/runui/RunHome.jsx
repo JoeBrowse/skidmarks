@@ -282,7 +282,12 @@ export function RunHome({ nav }) {
             </div>
           </div>
         ) : (
-          <GoButton onClick={() => startRun(run)} />
+          <>
+            <GoButton onClick={() => startRun(run)} />
+            <button data-testid="log-other-way" onClick={() => nav.go("run:log", { iso: run.iso, workout: run })} style={{ display: "block", margin: "10px auto 0", minHeight: 44, color: COLORS.accent, fontFamily: OSWALD, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.6 }}>
+              Ran with your watch? Log it here
+            </button>
+          </>
         )}
       </div>
     );
@@ -344,6 +349,11 @@ export function RunHome({ nav }) {
           </Btn>
         </div>
       )}
+      <div style={{ padding: "0 20px 8px" }}>
+        <Btn onClick={() => nav.go("run:log", {})} testId="log-run-free">
+          Log a run that is not in the plan
+        </Btn>
+      </div>
       <div style={{ padding: "0 20px 12px" }}>
         <Btn onClick={() => nav.go("plan:life")} testId="something-changed">
           <Activity size={16} /> Something changed?
