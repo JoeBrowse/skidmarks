@@ -23,6 +23,29 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.7.0",
+    released: "2026-12-02",
+    headline: "A cleaner Plan home. Move or skip any session in two taps.",
+    items: [
+      {
+        title: "Three big buttons",
+        body: "Plan home has three large buttons: Log a run, Log a lift, and Move or skip.",
+      },
+      {
+        title: "Missed a run?",
+        body: "When you miss a run, Plan home asks: do it today, or skip it. If you log a run on a day with no planned run, it counts as the run that you missed in the last 3 days.",
+      },
+      {
+        title: "Move or skip a session",
+        body: "Tap any day in the week. Move the run or the gym session to another day, or skip it. The app keeps the safety rules: a heavy leg day too close to the long run becomes light.",
+      },
+      {
+        title: "Tired, and nothing changed?",
+        body: "If today is already easy, \"I feel really tired\" now offers to skip today. Rest helps more than an easy session.",
+      },
+    ],
+  },
+  {
     version: "2.6.0",
     released: "2026-11-30",
     headline: "Log a run three ways: record it, import it from your watch, or type it.",

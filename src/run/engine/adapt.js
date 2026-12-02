@@ -385,6 +385,15 @@ export function adapt(plan, event, ctx = {}) {
   }
 
   if (type === 'tired') return tired(P, today, changes);
+  if (type === 'catchUp') return catchUp(plan, P, event, today, changes);
+  if (type === 'moveGym') return moveGym(plan, P, event, today, changes);
+  if (type === 'skipGym') {
+    let iso; try { iso = toISO(event.iso || today); } catch { iso = null; }
+    const loc = iso && locate(P, iso);
+    if (!loc || !loc.day.gym || loc.day.gymDone || loc.day.gym.advice === 'rest') return { plan, changes, questions: [], needsAnswers: false, refused: true, reason: 'There is no gym session to skip on that day.', message: 'There is no gym session to skip on that day.' };
+    setGymAdvice(P, iso, 'rest', 'You skipped this session.', changes);
+    return finish(P, changes, { message: 'Gym session skipped. One missed session changes nothing.' });
+  }
   if (type === 'unplannedSession') return unplannedSession(plan, P, event, today, changes);
 
   if (type === 'move') {
@@ -445,8 +454,79 @@ function tired(P, today, changes) {
     if (isHeavyGym(locate(P, iso).day)) setGymAdvice(P, iso, 'skip-heavy', first ? 'You feel really tired. Lift light today, or rest.' : 'You felt really tired yesterday. Lift light today.', changes);
   }
   const race = [today, next].map((iso) => locate(P, iso)).find((l) => l && l.day.type === 'race');
-  const message = changes.length ? 'We made today and tomorrow easy. Sleep well, eat well and drink water.' : race ? 'Your race stays in the plan. Rest as much as you can before it.' : 'Today and tomorrow are already easy. No change is necessary. Rest if you need it.';
-  return finish(P, changes, { message });
+  const message = changes.length ? 'We made today and tomorrow easy. Sleep well, eat well and drink water.' : race ? 'Your race stays in the plan. Rest as much as you can before it.' : 'Today and tomorrow are already easy. If you are very tired, skip today: rest helps more than an easy session.';
+  // offers: the UI shows a "Skip today" button when nothing changed (version 2.7).
+  return finish(P, changes, { message, offers: changes.length ? [] : ['skip-today'] });
+}
+
+/* "Do the missed run today" (version 2.7): a run from the last 3 days that is not done moves to
+   `toIso` (today). The gym sessions stay on their dates. When the move breaks a safety rule, the
+   run becomes a short easy run; when that also breaks a rule, the move is refused.
+   event: { fromIso, toIso?, activityId? } — with activityId the moved run is also marked done. */
+function catchUp(plan, P, event, today, changes) {
+  const refuse = (reason) => ({ plan, changes: [], questions: [], needsAnswers: false, refused: true, reason, message: reason });
+  let from, to;
+  try { from = toISO(event.fromIso); to = toISO(event.toIso || today); } catch { return refuse('The date is not valid.'); }
+  const a = locate(P, from), b = locate(P, to);
+  if (!a || !b) return refuse('Both days must be inside the plan.');
+  if (from >= to) return refuse('Choose a run from an earlier day.');
+  if (daysBetween(from, to) > 3) return refuse('Only a run from the last 3 days can move.');
+  if (!isRun(a.day) || a.day.done) return refuse('There is no missed run on that day.');
+  if (a.day.type === 'race') return refuse('Races do not move. Change the race date in Races.');
+  if (isRun(b.day) && !b.day.done) return refuse(`${describe(b.day)} is already on that day. Do that run, or skip the missed one.`);
+  const before = describe(a.day);
+  const easyKm = Math.max(SAFETY.minRunKm, Math.min(a.day.km || SAFETY.minRunKm, 6));
+  let res = trySafe(P, (T) => swapDays(T, from, to));
+  let eased = false;
+  if (!res.ok) {
+    res = trySafe(P, (T) => { swapDays(T, from, to); setDay(T, to, { type: 'easy', km: easyKm }, 'Made easy after the move.', [], 'keep'); });
+    eased = true;
+  }
+  if (!res.ok) return refuse(`This run cannot move: ${res.fails[0].rule}. ${res.fails[0].failures[0]}`);
+  const Q = res.plan;
+  const src = locate(Q, from).day; src.adjusted = `Moved to ${fmtDate(to)}.`; src.movedTo = to;
+  const dst = locate(Q, to).day;
+  dst.moved = { from };
+  dst.adjusted = eased ? `Moved from ${fmtDate(from)}. It is a short easy run now, so the safety rules still pass.` : `Moved from ${fmtDate(from)}.`;
+  if (event.activityId) dst.done = { activityId: event.activityId, at: new Date().toISOString() };
+  changes.push({ iso: to, before: before, after: describe(dst), reason: `You did the run from ${fmtDate(from)} on ${fmtDate(to)}.${eased ? ' It became a short easy run to keep the safety rules.' : ' All safety rules still pass.'}` });
+  // The run that was done was harder than the planned one: the next hard run in 2 days becomes easy.
+  if ((event.intensity === 'hard' || event.intensity === 'long') && !isHardRun(a.day) && a.day.intensity !== 'long') {
+    for (let k = 1; k <= 2; k++) {
+      const n = locate(Q, addDays(to, k));
+      if (n && !n.day.done && isHardRun(n.day) && n.day.type !== 'race') setDay(Q, n.day.iso, { type: 'easy', km: Math.max(SAFETY.minRunKm, Math.min(n.day.km || 6, 8)) }, `You ran hard on ${fmtDate(to)}. Hard days must not touch, so this run is easy.`, changes);
+    }
+  }
+  return finish(Q, changes, { message: event.activityId ? `Your run counts as the run from ${fmtDate(from)}.` : `The run from ${fmtDate(from)} is now on ${fmtDate(to)}.` });
+}
+
+/* Moves a gym session to another day (version 2.7). The day must have no gym session.
+   Heavy legs that break a safety rule on the new day become light, with a reason. */
+function moveGym(plan, P, event, today, changes) {
+  const refuse = (reason) => ({ plan, changes: [], questions: [], needsAnswers: false, refused: true, reason, message: reason });
+  let from, to;
+  try { from = toISO(event.fromIso); to = toISO(event.toIso); } catch { return refuse('The date is not valid.'); }
+  if (from === to) return refuse('Choose a different day.');
+  if (to < today) return refuse('You cannot move a session to a past day.');
+  const a = locate(P, from), b = locate(P, to);
+  if (!a || !b) return refuse('Both days must be inside the plan.');
+  const g = a.day.gym;
+  if (!g || a.day.gymDone || g.advice === 'rest') return refuse('There is no gym session on that day.');
+  if (b.day.gym && !b.day.gymDone && b.day.gym.advice !== 'rest') return refuse(`${fmtDate(to)} already has a gym session.`);
+  const weekday = new Date(`${to}T12:00:00Z`).getUTCDay();
+  b.day.gym = { ...g, day: weekday, moved: { from } };
+  a.day.gym = null;
+  let note = '';
+  reconcile(P);
+  if (safetyFails(P.safety).length && isHeavyLegsGym(b.day)) {
+    b.day.gym = { ...b.day.gym, advice: 'skip-heavy', reason: 'Heavy legs here are too close to a key run. Lift light, or choose another day.' };
+    note = ' It is light, because heavy legs there are too close to a key run.';
+    reconcile(P);
+  }
+  const fails = safetyFails(P.safety);
+  if (fails.length) return refuse(`This move breaks a safety rule: ${fails[0].rule}.`);
+  changes.push({ iso: to, before: 'No gym session', after: gymText(b.day.gym), reason: `Moved from ${fmtDate(from)} by you.${note}`, kind: 'gym' });
+  return finish(P, changes, { message: `Gym session moved to ${fmtDate(to)}.${note}` });
 }
 
 /* Swaps a key run on `c` to the first safe day in the next 4 days that is at least `minGap` days after `fromIso`.
