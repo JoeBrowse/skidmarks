@@ -4,15 +4,15 @@ import { hexToRgba, COLORS } from "../theme.js";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import * as engine from "../run/engine.js";
 import { KEYS, getKey, setKey, getRunSettings, setRunSettings, listActivities } from "../shared/store.js";
-import { todayInfoFor, gymLabel, saveMasterAndRebuild, ranWithinHours } from "./planState.js";
+import { todayInfoFor, gymLabel, GYM_TYPE_LABEL, saveMasterAndRebuild, ranWithinHours } from "./planState.js";
 import { st, oswald, Card, Label, Btn, Chip, Row, WorkoutShape, StepsList, Notice, LinkRow, WarmupBlock, dayLine, usePlanData, Loading, WEEK_ORDER, DAY_SHORT, DAY_LONG } from "./ui.jsx";
-import { RemindersCard } from "./Reminders.jsx";
 import { targetMinutesNote } from "./planText.js";
 import { loadTempC, warmupContext } from "../runui/RunHome.jsx";
 import { loadRecoveryMap } from "../lib/recovery.js";
 import { BodySide } from "../components/BodyMap.jsx";
 import { STAGE_COLORS } from "../theme.js";
 import { readinessGroups, readinessLines, coachMessage, upcoming } from "./coach.js";
+import { MissedBanner, TodaySessions, BigActions, WeekRow, DaySheet } from "./HomeToday.jsx";
 
 /* ---------------------------------------------------------------
    PLAN HOME
@@ -40,90 +40,6 @@ export function phaseName(week) {
   if (!week) return "";
   if (week.cutback) return "Cutback week";
   return PHASE_WORD[week.phase] || PHASE_WORD[week.kind] || "";
-}
-
-function RunBlock({ run, units, jargon, pace, plan, nav, testId, compact, profile, tempC }) {
-  const showPace = (pace != null ? pace : jargon) && run.showPace;
-  const warm = engine.warmupFor(run, warmupContext(plan, profile, tempC));
-  const target = targetMinutesNote(run, profile);
-  const done = !!run.done;
-  return (
-    <div data-testid={testId}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-        <div style={st.title(compact ? 16 : 20)}>{run.title}</div>
-        {done && (
-          <span data-testid="today-run-done" style={{ display: "flex", alignItems: "center", gap: 4, color: COLORS.ok, fontFamily: oswald, fontSize: 12, textTransform: "uppercase" }}>
-            <Check size={14} /> Done
-          </span>
-        )}
-      </div>
-      <div style={{ ...st.mono(13), color: COLORS.textDim, margin: "4px 0 10px" }}>
-        {[run.km ? engine.fmtKm(run.km, units) : null, run.min ? `about ${run.min} min` : null].filter(Boolean).join(" · ")}
-      </div>
-      <WorkoutShape workout={run} paces={plan.paces} testId={`${testId}-shape`} />
-      <div style={{ ...st.text(), marginTop: 10 }}>{run.effortText}</div>
-      {target && !done && (
-        <div data-testid={`${testId}-target`} style={{ ...st.body(), marginTop: 6, color: COLORS.text }}>
-          {target}
-        </div>
-      )}
-      {showPace && (
-        <div style={{ marginTop: 8 }}>
-          <StepsList workout={run} units={units} showPace />
-        </div>
-      )}
-      {!compact && <div style={{ ...st.body(), marginTop: 8 }}>{run.why}</div>}
-      {run.adjusted && (
-        <div style={{ ...st.body(), marginTop: 6, color: COLORS.accent, fontSize: 12.5 }}>Changed: {run.adjusted}</div>
-      )}
-      {!compact && <WarmupBlock warmup={warm} testId={`${testId}-warmup`} />}
-      {!compact && !done && run.type !== "race" && (
-        <div style={{ marginTop: 12 }}>
-          <Btn testId="start-run" onClick={() => nav.go("run:log", { iso: run.iso, workout: run })}>
-            <Play size={18} /> Start or log this run
-          </Btn>
-        </div>
-      )}
-      {!compact && !done && run.type === "race" && (
-        <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-          <Btn testId="start-race" onClick={() => nav.go("run:record", { iso: run.iso, mode: "plan" })}>
-            <Play size={18} /> Start race
-          </Btn>
-          <Btn kind="secondary" small testId="race-done" onClick={() => nav.go("plan:races", {})}>
-            Race done? Add the result
-          </Btn>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function GymBlock({ gym, nav, afterRun, testId }) {
-  const done = !!gym.done;
-  const warm = engine.liftWarmup({ afterRun, heavy: gym.intensity === "heavy" && gym.advice === "normal" });
-  return (
-    <div data-testid={testId}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Dumbbell size={17} color={COLORS.accent} />
-        <div style={{ ...st.title(17), flex: 1 }}>Gym: {gymLabel(gym)}</div>
-        {done && (
-          <span data-testid="today-gym-done" style={{ display: "flex", alignItems: "center", gap: 4, color: COLORS.ok, fontFamily: oswald, fontSize: 12, textTransform: "uppercase" }}>
-            <Check size={14} /> Done
-          </span>
-        )}
-      </div>
-      {gym.note && <div style={{ ...st.text(), marginTop: 4 }}>{gym.note}</div>}
-      {gym.advice && gym.advice !== "normal" && <div style={{ ...st.body(), color: COLORS.accent, marginTop: 4 }}>{gym.reason}</div>}
-      <WarmupBlock warmup={warm} testId={`${testId}-warmup`} />
-      {!done && (
-        <div style={{ marginTop: 12 }}>
-          <Btn testId="start-gym" kind="secondary" onClick={() => nav.openLiftScreen("startChoice")}>
-            <Dumbbell size={17} /> Start gym session
-          </Btn>
-        </div>
-      )}
-    </div>
-  );
 }
 
 function ConflictNotice({ data, nav, refresh }) {
@@ -272,7 +188,7 @@ function BodyCard({ groups, nav }) {
       aria-label="Muscle readiness. Open the body map."
       style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 12, marginBottom: 12, color: COLORS.text }}
     >
-      <div style={{ width: 170, flexShrink: 0, display: "flex", gap: 4 }} aria-hidden="true">
+      <div style={{ width: 112, flexShrink: 0, display: "flex", gap: 4 }} aria-hidden="true">
         <BodySide label="Front" view="front" stages={groups.stages} selected={null} onSelect={() => {}} compact />
         <BodySide label="Back" view="back" stages={groups.stages} selected={null} onSelect={() => {}} compact />
       </div>
@@ -291,79 +207,6 @@ function BodyCard({ groups, nav }) {
         </span>
       </div>
     </button>
-  );
-}
-
-/* The next sessions after today. A run shows its warm-up. */
-function ComingUp({ items, data, nav, tempC }) {
-  const { plan, units, profile } = data;
-  if (!items.length) return null;
-  return (
-    <div data-testid="coming-up" style={{ marginBottom: 12 }}>
-      <Label style={{ marginTop: 4 }}>Coming up</Label>
-      {items.map((it) => {
-        const dow = engine.weekdayOf(it.iso);
-        let title, detail, warmText = null, accent = false;
-        if (it.kind === "run") {
-          const r = it.run;
-          title = r.title;
-          accent = true;
-          detail = [r.km ? engine.fmtKm(r.km, units) : null, r.min ? `about ${r.min} min` : null].filter(Boolean).join(" · ");
-          const w = engine.warmupFor(r, warmupContext(plan, profile, tempC));
-          if (w) warmText = w.kind === "easy" ? "Warm-up: start slowly, then the run" : `Warm-up: ${w.minutes} min before the main part`;
-        } else {
-          title = gymLabel(it.gym);
-          detail = it.gym.note || "Gym session";
-        }
-        return (
-          <button
-            key={`${it.iso}-${it.kind}`}
-            data-testid={`coming-${it.kind}-${it.iso}`}
-            onClick={() => nav.go("plan:week", { iso: it.iso })}
-            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: 14, marginBottom: 8, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, color: COLORS.text }}
-          >
-            <span style={{ width: 44, display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-              <span style={{ ...st.label(), fontSize: 11 }}>{DAY_SHORT[dow]}</span>
-              <span style={{ ...st.mono(17), color: COLORS.text }}>{Number(it.iso.slice(8))}</span>
-            </span>
-            <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-              <span style={{ ...st.title(16), color: accent ? COLORS.accent : COLORS.text }}>{title}</span>
-              {detail && <span style={{ ...st.body(), fontSize: 12.5 }}>{detail}</span>}
-              {warmText && <span data-testid="coming-warmup" style={{ ...st.body(), fontSize: 12.5, color: COLORS.text }}>{warmText}</span>}
-            </span>
-            <ChevronRight size={18} color={COLORS.textDim} />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/* This week as 7 dots. Filled: hard or long run. Ring: easy run. Grey: gym. */
-function WeekDots({ data, nav }) {
-  const { plan, today, master } = data;
-  let week = plan ? engine.weekOf(plan, today) : null;
-  if (plan && !week && today < plan.startIso) week = plan.weeks[0];
-  const monday = week ? week.startIso : engine.mondayOf(today);
-  return (
-    <div data-testid="week-dots" style={{ display: "flex", justifyContent: "space-between", padding: "4px 6px 14px" }}>
-      {WEEK_ORDER.map((dow, i) => {
-        const iso = engine.addDays(monday, i);
-        const d = week ? week.days[i] : null;
-        const gym = d ? d.gym : master && (master.gymDays || []).find((g) => Number(g.day) === dow);
-        const run = d && engine.isRun(d);
-        const hard = run && (d.intensity === "hard" || d.intensity === "race" || d.intensity === "long");
-        const isToday = iso === today;
-        const fill = run ? (hard ? COLORS.accent : "transparent") : gym ? COLORS.textDim : "transparent";
-        const ring = run ? COLORS.accent : gym ? COLORS.textDim : COLORS.line;
-        return (
-          <button key={iso} data-testid={`dot-${iso}`} onClick={() => nav.go("plan:week", { iso })} aria-label={`${DAY_LONG[dow]}${run ? `: ${d.title}` : ""}${gym ? ", gym" : ""}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 40, minHeight: 44, padding: 0 }}>
-            <span style={{ ...st.label(), fontSize: 11, color: isToday ? COLORS.accent : COLORS.textDim }}>{DAY_SHORT[dow]}</span>
-            {(run && d.done) || (gym && d && d.gymDone && !run) ? <Check size={13} color={COLORS.ok} /> : <span style={{ width: 12, height: 12, borderRadius: 6, background: fill, border: `2px solid ${ring}`, boxSizing: "border-box" }} />}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -398,9 +241,10 @@ function SetupSteps({ data, nav }) {
   return null;
 }
 
-/* Design 5: the coach summary, the body map, what comes next and the week. */
+/* Version 2.7: today first, big actions, the week, then the body map. */
 function CoachHome({ data, nav, afterRun, tempC, refresh }) {
   const [dates, setDates] = useState(null);
+  const [sheetDay, setSheetDay] = useState(null);
   useEffect(() => {
     let off = false;
     loadRecoveryMap().then((m) => !off && setDates(m)).catch(() => !off && setDates({}));
@@ -411,55 +255,50 @@ function CoachHome({ data, nav, afterRun, tempC, refresh }) {
       clearInterval(id);
     };
   }, [nav.reloadKey]);
-  const { plan, master, today, units, jargon, pace, profile } = data;
+  const { plan, master, today } = data;
   const hasWeek = !!(plan || (master && master.use));
   const groups = readinessGroups(dates || {});
   const info = todayInfoFor(plan, today, master);
-  const items = upcoming(plan, master, today, 2);
+  const items = upcoming(plan, master, today, 1);
   const ended = plan && !info.day && today >= plan.startIso;
   const msg = ended
     ? { headline: "Plan finished", lines: ["Your plan has ended. Choose a new goal in Your goal."] }
-    : coachMessage({ info, plan, today, groups, next: items[0], label: gymLabel });
+    : coachMessage({ info, plan, today, groups, next: items[0], label: (g) => g.name || GYM_TYPE_LABEL[g.type] || "Gym" });
   const showMap = !(nav.settings && nav.settings.showBodyMap === false);
-  const todaySession = (info.run && !info.run.done) || (info.gym && !info.gym.done);
   return (
     <>
-      {hasWeek && <CoachHeadline msg={msg} today={today} />}
-      {hasWeek && todaySession && (
-        <Card testId="today-card" accent>
-          {info.run && !info.run.done && <RunBlock run={info.run} units={units} jargon={jargon} pace={pace} plan={plan} nav={nav} testId="today-run" profile={profile} tempC={tempC} />}
-          {info.run && !info.run.done && info.gym && !info.gym.done && <div style={{ height: 1, background: COLORS.line, margin: "14px 0" }} />}
-          {info.gym && !info.gym.done && <GymBlock gym={info.gym} nav={nav} afterRun={afterRun} testId="today-gym" />}
-        </Card>
-      )}
+      {hasWeek && <CoachHeadline msg={{ ...msg, lines: msg.lines.slice(0, 2) }} today={today} />}
+      {plan && <MissedBanner plan={plan} today={today} nav={nav} onChanged={refresh} />}
+      {hasWeek && <TodaySessions info={info} data={data} tempC={tempC} onOpenDay={setSheetDay} />}
+      {hasWeek && <BigActions info={info} nav={nav} today={today} onOpenDay={setSheetDay} />}
       <NiggleFollowUp data={data} nav={nav} />
       <ConflictNotice data={data} nav={nav} refresh={refresh} />
-      {showMap && dates && <BodyCard groups={groups} nav={nav} />}
-      {hasWeek && <ComingUp items={items} data={data} nav={nav} tempC={tempC} />}
-      {hasWeek && <WeekDots data={data} nav={nav} />}
-      {plan && (
-        <Btn kind="secondary" testId="something-changed" onClick={() => nav.go("plan:life", {})}>
-          <Activity size={16} /> Something changed?
-        </Btn>
+      {hasWeek && (
+        <>
+          <div style={{ ...st.label(), marginBottom: 6 }}>{plan && today < plan.startIso ? "First week · tap a day to change it" : "This week · tap a day to change it"}</div>
+          <WeekRow data={data} onOpenDay={setSheetDay} />
+        </>
       )}
-      <div style={{ display: "flex", gap: 8, margin: "10px 0 6px" }}>
-        <Btn kind="secondary" small testId="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ flex: 1 }}>
-          <CalendarDays size={15} /> Your week
-        </Btn>
-        <Btn kind="secondary" small testId="link-setup" onClick={() => nav.go("plan:setup", {})} style={{ flex: 1 }}>
-          <Trophy size={15} /> {plan ? plan.goalName : "Your goal"}
-        </Btn>
-      </div>
-      {plan && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 18, margin: "4px 0 10px" }}>
+      {showMap && dates && <BodyCard groups={groups} nav={nav} />}
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 16px", margin: "4px 0 10px" }}>
+        <button data-testid="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+          Your week
+        </button>
+        <button data-testid="link-setup" onClick={() => nav.go("plan:setup", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+          {plan ? `Goal: ${plan.goalName}` : "Your goal"}
+        </button>
+        {plan && (
           <button data-testid="link-week" onClick={() => nav.go("run:plan", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
             All weeks
           </button>
+        )}
+        {plan && (
           <button data-testid="link-changes" onClick={() => nav.go("plan:changes", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
-            What changed and why
+            What changed
           </button>
-        </div>
-      )}
+        )}
+      </div>
+      {sheetDay && <DaySheet iso={sheetDay} data={data} nav={nav} onClose={() => setSheetDay(null)} onChanged={refresh} />}
     </>
   );
 }
@@ -488,8 +327,6 @@ export function PlanHome({ nav }) {
         <>
           <SetupSteps data={data} nav={nav} />
           <CoachHome data={data} nav={nav} afterRun={afterRun} tempC={tempC} refresh={refresh} />
-          <Label>Reminders</Label>
-          <RemindersCard nav={nav} />
           <div style={{ ...st.body(), fontSize: 11.5, marginTop: 16 }}>
             This app gives general training information. It is not medical advice. Stop and get help if you feel pain, chest pain, faintness or very short of breath.
           </div>

@@ -302,3 +302,19 @@ test("tired: the engine event runs through planState and keeps the plan safe", a
   assert.notEqual(engine.allDays(after).find((d) => d.iso === "2026-12-03").intensity, "hard");
   assert.ok(after.safety.every((c) => c.ok));
 });
+
+test("reportUnplannedRun: a run on a gym day takes the place of a missed run from the last 3 days", async () => {
+  await freshPlan();
+  // Tuesday has a planned easy run that is not done. Wednesday has a gym session and no run.
+  const n = await un.reportUnplannedRun({ id: "act-wed", type: "run", date: "2026-12-02", minutes: 30, rpe: 4 }, { today: "2026-12-02", emitNotice: false });
+  assert.ok(n && n.changed);
+  assert.match(n.result.message, /counts as the run from Tue 1 Dec/);
+  const plan = await ps.currentPlan();
+  const wed = engine.allDays(plan).find((d) => d.iso === "2026-12-02");
+  const tue = engine.allDays(plan).find((d) => d.iso === "2026-12-01");
+  assert.ok(engine.isRun(wed) && wed.done && wed.done.activityId === "act-wed");
+  assert.ok(wed.gym, "the gym session stays; the home screen offers to move or skip it");
+  assert.equal(tue.type, "rest");
+  assert.equal(un.missedRunBefore(plan, "2026-12-02"), null);
+});
+

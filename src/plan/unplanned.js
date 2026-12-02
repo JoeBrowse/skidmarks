@@ -180,9 +180,39 @@ export async function reportUnplannedLift(session, settings, opts) {
   return reportUnplanned(liftEvent(session, settings), opts);
 }
 
-export async function reportUnplannedRun(activity, opts) {
+/* The newest planned run in the 3 days before `iso` that is not done (version 2.7). */
+export function missedRunBefore(plan, iso) {
+  if (!plan || !iso) return null;
+  const days = engine.allDays(plan).filter((d) => d.iso < iso && engine.daysBetween(d.iso, iso) <= 3 && engine.isRun(d) && !d.done && d.type !== "race" && !d.movedTo);
+  return days.length ? days[days.length - 1] : null;
+}
+
+/* A run on a day with no planned run. When a planned run in the 3 days
+   before it is not done, the run takes its place: the missed run moves to
+   this day and is marked done (engine event catchUp, with Undo). Else the
+   run is an unplanned session (spec v1.1 section 4). */
+export async function reportUnplannedRun(activity, opts = {}) {
   if (!activity) return null;
-  return reportUnplanned(runEvent(activity), opts);
+  const event = runEvent(activity);
+  try {
+    const t = opts.today || todayStr();
+    const state = await loadPlanState();
+    const on = plannedOn(state.plan, event.date);
+    if (on.inPlan && !on.run && isRecentDate(event.date, t)) {
+      const miss = missedRunBefore(state.plan, event.date);
+      if (miss) {
+        const { state: after, result } = await applyEvent({ type: "catchUp", fromIso: miss.iso, toIso: event.date, activityId: activity.id || null, intensity: event.intensity }, { today: t });
+        if (result && !result.refused && after.plan !== state.plan) {
+          const notice = { id: `n-${Date.now()}`, kind: "run", event, result, changed: true, saved: true };
+          if (opts.emitNotice !== false) emit(notice);
+          return notice;
+        }
+      }
+    }
+  } catch (e) {
+    /* fall back to the unplanned-session check */
+  }
+  return reportUnplanned(event, opts);
 }
 
 /* Imported or watch runs: only runs dated today or yesterday. Each run
@@ -192,7 +222,7 @@ export async function reportImportedRuns(activities, opts = {}) {
   const recent = (activities || []).filter((a) => a && isRunType(a.type) && isRecentDate(a.date || (a.startedAt ? dateStrOf(new Date(a.startedAt)) : null), t));
   let last = null;
   for (const a of recent) {
-    const n = await reportUnplanned(runEvent(a), { ...opts, today: t });
+    const n = await reportUnplannedRun(a, { ...opts, today: t });
     if (n) last = n;
   }
   return last;

@@ -4,6 +4,7 @@ import { hexToRgba, COLORS } from "../theme.js";
 import * as engine from "../run/engine.js";
 import { KEYS, getKey, setKey } from "../shared/store.js";
 import { GYM_TYPE_LABEL, saveMasterAndRebuild, loadPlanState } from "./planState.js";
+import { RemindersCard } from "./Reminders.jsx";
 import { Screen, Card, Btn, Chip, Row, Label, Segmented, DayPicker, Notice, Loading, st, oswald, DAY_LONG } from "./ui.jsx";
 import {
   toPlanWeekInput, toMasterRecord, toProfilePatch, weekRows, applyDayEdit, checkWeek, usesRun, usesLift, normaliseUse,
@@ -361,6 +362,8 @@ export function YourWeekScreen({ nav }) {
         You use Skid Marks for {use === "both" ? "running and lifting" : use === "run" ? "running" : "lifting"}. Pick your days. The app keeps the leg days away from your long run.
       </div>
       <YourWeek key={use} use={use} prevMaster={ctx.master} profile={ctx.profile} onSave={save} busy={busy} />
+      <Label>Reminders</Label>
+      <RemindersCard nav={nav} />
     </Screen>
   );
 }
