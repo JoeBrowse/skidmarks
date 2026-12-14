@@ -8,6 +8,7 @@ import { AfterRace } from "./AfterRace.jsx";
 import { BodyScreen } from "./BodyScreen.jsx";
 import { ChangesScreen } from "./ChangesScreen.jsx";
 import { SampleDemo } from "./SampleDemo.jsx";
+import { Wrapped } from "./Wrapped.jsx";
 // Imported for its side effect: reminders are scheduled again on each plan save.
 import "./reminders.js";
 
@@ -23,4 +24,5 @@ export const PLAN_SCREENS = {
   "plan:body": { Component: BodyScreen },
   "plan:changes": { Component: ChangesScreen },
   "plan:demo": { Component: SampleDemo },
+  "plan:wrapped": { Component: Wrapped },
 };
