@@ -23,6 +23,25 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.8.0",
+    released: "2026-12-14",
+    headline: "Skid Marks Wrapped: your year so far, in story cards.",
+    items: [
+      {
+        title: "Your year in numbers",
+        body: "Open Wrapped from Plan home. Tap through your days active, kilometres run, weight lifted, personal bests and your longest streak.",
+      },
+      {
+        title: "Fun comparisons",
+        body: "See your total weight as buses or whales, and your distance as famous routes. Find out your leg day attendance, your day of the week and your training type.",
+      },
+      {
+        title: "Stays on your phone",
+        body: "Wrapped reads only the data on your phone. Share a short text summary if you want to. It has no dates or routes.",
+      },
+    ],
+  },
+  {
     version: "2.7.0",
     released: "2026-12-02",
     headline: "A cleaner Plan home. Move or skip any session in two taps.",

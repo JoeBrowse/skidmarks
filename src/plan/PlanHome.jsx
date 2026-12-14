@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History, ChevronRight, Activity } from "lucide-react";
+import { Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History, ChevronRight, Activity, Sparkles } from "lucide-react";
 import { hexToRgba, COLORS } from "../theme.js";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import * as engine from "../run/engine.js";
@@ -241,6 +241,33 @@ function SetupSteps({ data, nav }) {
   return null;
 }
 
+/* Skid Marks Wrapped: a big card in December, a small link the rest of the year. */
+function WrappedTeaser({ today, nav }) {
+  const year = String(today).slice(0, 4);
+  const december = String(today).slice(5, 7) === "12";
+  if (!december) {
+    return (
+      <LinkRow testId="link-wrapped" onClick={() => nav.go("plan:wrapped", {})} icon={<Sparkles size={17} color={COLORS.accent} />}>
+        Your {year} so far: Wrapped
+      </LinkRow>
+    );
+  }
+  return (
+    <button
+      data-testid="link-wrapped"
+      onClick={() => nav.go("plan:wrapped", {})}
+      style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "14px 16px", marginBottom: 12, borderRadius: 14, border: `1px solid ${COLORS.accent}`, background: `linear-gradient(120deg, ${hexToRgba(COLORS.accent, 0.28)}, ${hexToRgba(COLORS.trend, 0.12)})`, color: COLORS.text }}
+    >
+      <Sparkles size={26} color={COLORS.accent} />
+      <span style={{ flex: 1 }}>
+        <span style={{ display: "block", fontFamily: oswald, textTransform: "uppercase", letterSpacing: 1, fontSize: 18 }}>Your {year} Wrapped</span>
+        <span style={{ display: "block", fontSize: 13, color: COLORS.textDim, marginTop: 2 }}>Your year in runs, lifts and leg days. Tap to see it.</span>
+      </span>
+      <ChevronRight size={18} color={COLORS.accent} />
+    </button>
+  );
+}
+
 /* Version 2.7: today first, big actions, the week, then the body map. */
 function CoachHome({ data, nav, afterRun, tempC, refresh }) {
   const [dates, setDates] = useState(null);
@@ -280,6 +307,7 @@ function CoachHome({ data, nav, afterRun, tempC, refresh }) {
         </>
       )}
       {showMap && dates && <BodyCard groups={groups} nav={nav} />}
+      <WrappedTeaser today={today} nav={nav} />
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 16px", margin: "4px 0 10px" }}>
         <button data-testid="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
           Your week

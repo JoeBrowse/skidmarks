@@ -32,7 +32,7 @@ Android: GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on 
 | Path | Contents |
 |---|---|
 | `src/run/` | Plan engine (pure functions, no DOM). API: `src/run/ENGINE.md`. Warm-ups: `src/run/engine/warmup.js`. |
-| `src/plan/` | First open (`FirstOpen.jsx`: running, lifting or both; tour), "Your week" (`YourWeek.jsx`, `weekSetup.js`: the user picks lift days, programme, run days and long-run day; `weekFromPicks` places the leg days), Lift setup card, unplanned-session handling (`unplanned.js`), plan wizard, master week, life events, weekly review, races, reminders. `planState.js` loads, saves, adapts and undoes the plan. |
+| `src/plan/` | First open (`FirstOpen.jsx`: running, lifting or both; tour), "Your week" (`YourWeek.jsx`, `weekSetup.js`: the user picks lift days, programme, run days and long-run day; `weekFromPicks` places the leg days), Lift setup card, unplanned-session handling (`unplanned.js`), plan wizard, master week, life events, weekly review, races, reminders, Wrapped (`wrapped.js`: year-to-date numbers; `Wrapped.jsx`: story cards). `planState.js` loads, saves, adapts and undoes the plan. |
 | `src/runui/` | Run mode: run home, GPS recorder, summary, season chart, progress, zones, fuel, weather, routes, coach, shoes, cycle log, workout builder. |
 | `src/shared/` | `store.js` (one activity store and storage keys), `load.js` (one load model), `import/` (GPX, TCX, FIT, ZIP), `intervals.js`, `weather.js` (Open-Meteo), `export.js`, `ui/DataScreen.jsx`, `ui/WebInstall.jsx` (install hint and the web version panel). |
 | `src/modes/` | Mode switch and screen registry. How to add a screen: `src/modes/README.md`. |
