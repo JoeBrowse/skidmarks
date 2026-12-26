@@ -23,6 +23,17 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.9.0",
+    released: "2026-12-26",
+    headline: "Log first. The plan is optional.",
+    items: [
+      { title: "Your week is simpler", body: "Say how many days you lift and run each week, 1 to 7. For a lift cycle that repeats, pick Rolling (for example upper, lower, rest). There are no fixed days. Set your programme in Lift." },
+      { title: "A big Log a run button", body: "Set the distance, the time and the effort with sliders. Save. The app shows the training load and how long your legs need." },
+      { title: "The body map is on every home", body: "Plan, Run and Lift show how tired each muscle is. A long or hard run now counts as hard work for the legs. A short easy run counts as light work." },
+      { title: "An optional running guide", body: "Give a recent run and a goal. The app shows how much to add each week, slowly. It does not give you orders each day." },
+    ],
+  },
+  {
     version: "2.8.1",
     released: "2026-12-17",
     headline: "Wrapped is removed.",

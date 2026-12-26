@@ -152,13 +152,19 @@ export default function App() {
   // and run-profile.use. Then the app opens Plan (Both), Run (Running) or
   // Lift (Lifting). First open shows no tour (version 2.8.2). The Lift
   // feature tour stays in Settings.
-  async function finishFirstOpen({ use, appMode }) {
+  async function finishFirstOpen({ use, appMode, openGuide }) {
     const nextMode = MODE_FOR_USE[use] || "plan";
     await updateSettings({ ...settings, appMode: appMode === "advanced" ? "advanced" : "simple", mode: nextMode });
     await safeSet("mode-chosen", true);
     await safeSet("tour-seen", true);
     setShowWelcome(false);
     setScreen("home");
+    // Version 2.9: "Set up a guide" opens the running guide; back goes home.
+    if (openGuide) {
+      setNavStack([{ screen: "home", params: null }]);
+      setScreenParams({});
+      setScreenRaw("plan:setup");
+    }
     setHomeReload((n) => n + 1);
     if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
   }

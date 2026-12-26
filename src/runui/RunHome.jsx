@@ -11,20 +11,21 @@ import { todayInfo, gymLabel } from "../plan/planState.js";
 import { targetMinutesNote } from "../plan/planText.js";
 import { getProfile, getRunPrefs, isRunActivity, jargonOn, paceOn, stepLines, unitsOf } from "./runData.js";
 import { Btn, Loading, MONO, Note, OSWALD, Ribbon, S } from "./ui.jsx";
+import { QuickRunLog, BodyCard, WeekCard, useRecoveryMap } from "../plan/QuickLog.jsx";
 
 /* ---------------------------------------------------------------
-   RUN HOME
+   RUN HOME (version 2.9)
 
-   Today's run (title, lane ribbon, effort words or paces, why, warm-up,
-   GO), or on a rest or gym day: that day plus the next run, with no
-   GO button. Then quick links and "Something changed?".
+   A big "Log a run" button (sliders for distance, time and effort),
+   record with GPS or import a file, the fatigue map, this week, and
+   the optional running guide.
 --------------------------------------------------------------- */
 
 /* Version 2.4 keeps Run simple: the plan, progress, and data (import and
    the watch). The other run screens stay in the code (src/runui/screens.js)
    but have no link here while Run is in beta. */
 const LINKS = [
-  { id: "run:plan", label: "Plan weeks", Icon: CalendarDays },
+  { id: "run:plan", label: "Guide weeks", Icon: CalendarDays },
   { id: "run:progress", label: "Progress", Icon: BarChart3 },
   { id: "shared:data", label: "Watch and data", Icon: Database },
 ];
@@ -155,25 +156,30 @@ function WorkoutBody({ w, units, showPace, testId }) {
   );
 }
 
+/* Version 2.9: one big "Log a run" button with sliders, the fatigue map,
+   this week (quiet), and the optional running guide. The guide does not
+   give daily orders here: it is in "Guide weeks" for the user who wants it. */
 export function RunHome({ nav }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  const dates = useRecoveryMap(`${nav.reloadKey}|${tick}`);
 
   useEffect(() => {
     let live = true;
     (async () => {
       try {
-        const [info, profile, acts, prefs, tempC, rlog] = await Promise.all([todayInfo(), getProfile(), listActivities(nav.settings), getRunPrefs(), loadTempC(), getReadinessLog()]);
+        const [info, profile] = await Promise.all([todayInfo(), getProfile()]);
         if (!live) return;
-        setData({ info, profile, acts, prefs, tempC, rlog });
+        setData({ info, profile });
       } catch (e) {
-        if (live) setError("The app cannot read your plan. Try again.");
+        if (live) setError("The app cannot read your data. Try again.");
       }
     })();
     return () => {
       live = false;
     };
-  }, [nav.reloadKey, nav.settings]);
+  }, [nav.reloadKey, nav.settings, tick]);
 
   const header = <ModeHeader mode={nav.mode} onModeChange={nav.setMode} onViewSettings={nav.openSettings} />;
   if (!data) {
@@ -185,179 +191,42 @@ export function RunHome({ nav }) {
     );
   }
 
-  const { info, profile, acts, prefs, tempC, rlog } = data;
+  const { info, profile } = data;
   const plan = info.plan;
   const units = unitsOf(profile);
-  const showPace = paceOn(nav.settings, plan, acts, info.iso, profile);
-  const jargon = jargonOn(nav.settings, plan, acts, info.iso);
-  const run = info.run;
-  const wctx = warmupContext(plan, profile, tempC);
-  const checkedIn = (rlog || []).some((r) => r.date === info.iso);
-
-  // This week's distance, done against planned.
-  const week = info.week;
-  let weekLine = null;
-  if (week) {
-    const end = engine.addDays(week.startIso, 6);
-    const done = acts.filter((a) => isRunActivity(a) && a.date >= week.startIso && a.date <= end).reduce((s, a) => s + (a.km || 0), 0);
-    weekLine = `This week: ${engine.fmtKm(done, units)} of ${engine.fmtKm(week.km || 0, units)}`;
-  }
-
-  const startRun = (w) => nav.go("run:record", { iso: w.iso, mode: "plan", workout: w });
-
-  let todayCard;
-  // Running is set up after the run setup (spec v1.1 section 2). An old
-  // "Only the gym" profile counts as not set up.
-  const runningSetUp = !!(profile && profile.onboarded && profile.level !== "gym-only");
-  if (!plan && !runningSetUp) {
-    todayCard = (
-      <div data-testid="setup-running-card" style={{ ...S.card(), border: `1px solid ${COLORS.accent}` }}>
-        <div style={{ ...S.title(), fontSize: 20 }}>Set up running</div>
-        <div style={{ ...S.body(), margin: "6px 0 12px" }}>
-          {profile && (profile.use === "run" || profile.use === "both") ? "Your run days come from your week. Tell the app your goal and your fitness. Then it makes your plan." : "Tell the app your goal, your days and your fitness. Then it makes your plan."}
-        </div>
-        <Btn kind="primary" testId="setup-running-start" onClick={() => nav.go("plan:setup", { from: "run" })}>
-          Set up running
-        </Btn>
-        <div style={{ height: 8 }} />
-        <Btn testId="free-run" onClick={() => nav.go("run:record", { mode: "free" })}>
-          Free run
-        </Btn>
-      </div>
-    );
-  } else if (!plan) {
-    todayCard = (
-      <div data-testid="no-plan" style={S.card()}>
-        <div style={S.label()}>Today</div>
-        <div style={{ ...S.title(), fontSize: 20, marginTop: 4 }}>No plan yet</div>
-        <div style={{ ...S.body(), marginBottom: 12 }}>Make a plan. The coach then shows your run for each day. You can also record a free run now.</div>
-        <Btn kind="primary" testId="make-plan" onClick={() => nav.go("plan:setup")}>
-          Make a plan
-        </Btn>
-        <div style={{ height: 8 }} />
-        <Btn testId="free-run" onClick={() => nav.go("run:record", { mode: "free" })}>
-          Free run
-        </Btn>
-      </div>
-    );
-  } else if (run) {
-    const done = !!run.done;
-    const warm = engine.warmupFor(run, wctx);
-    todayCard = (
-      <div data-testid="today-run" style={S.card()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={S.label()}>Today · {engine.fmtDate(info.iso)}</span>
-          {jargon && week && week.phase && <span style={{ ...S.label(), color: COLORS.accent }}>{week.phase}</span>}
-        </div>
-        <div style={{ ...S.title(), fontSize: 22, marginTop: 4 }} data-testid="today-title">
-          {run.title}
-        </div>
-        {info.gym && <div style={{ ...S.body(), marginTop: 2 }}>Also today: {gymLabel(info.gym)}</div>}
-        <WorkoutBody w={run} units={units} showPace={showPace} testId="today-body" />
-        {!done && targetMinutesNote(run, profile) && (
-          <div data-testid="today-target" style={{ ...S.body(), marginTop: 6, color: COLORS.text }}>
-            {targetMinutesNote(run, profile)}
-          </div>
-        )}
-        {run.adjusted && <div style={{ ...S.body(), marginTop: 8, color: COLORS.text }}>Change: {run.adjusted}</div>}
-        <div style={{ marginTop: 10, borderLeft: `3px solid ${COLORS.accent}`, paddingLeft: 10 }}>
-          <div style={S.label()}>Why this session</div>
-          <div style={{ ...S.text(), marginTop: 2 }} data-testid="today-why">
-            {run.why}
-          </div>
-        </div>
-        <WarmupRow warmup={warm} />
-        {done ? (
-          <div data-testid="today-done" style={{ marginTop: 14 }}>
-            <Note tone="ok">Done. Well done. Rest well and eat well.</Note>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {run.done.activityId && (
-                <Btn onClick={() => nav.go("run:activity", { id: run.done.activityId })} testId="today-view-run">
-                  See the run
-                </Btn>
-              )}
-              <Btn onClick={() => nav.go("run:record", { mode: "free" })} testId="free-run">
-                Free run
-              </Btn>
-            </div>
-          </div>
-        ) : (
-          <>
-            <GoButton onClick={() => startRun(run)} />
-            <button data-testid="log-other-way" onClick={() => nav.go("run:log", { iso: run.iso, workout: run })} style={{ display: "block", margin: "10px auto 0", minHeight: 44, color: COLORS.accent, fontFamily: OSWALD, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.6 }}>
-              Ran with your watch? Log it here
-            </button>
-          </>
-        )}
-      </div>
-    );
-  } else {
-    const day = info.day;
-    const next = info.nextRun;
-    const gym = info.gym;
-    const restTitle = gym ? `Gym day: ${gymLabel(gym)}` : day && day.type === "strength" ? day.title : day && day.type === "cross" ? day.title : "Rest day";
-    const restWhy = gym ? gym.reason || "Your gym session from the master week." : day ? day.why : "There is no run today.";
-    todayCard = (
-      <div data-testid="today-rest" style={S.card()}>
-        <div style={S.label()}>Today · {engine.fmtDate(info.iso)}</div>
-        <div style={{ ...S.title(), fontSize: 22, marginTop: 4 }} data-testid="today-title">
-          {restTitle}
-        </div>
-        <div style={{ ...S.text(), marginTop: 4 }}>{restWhy}</div>
-        {gym && (
-          <div style={{ marginTop: 10 }}>
-            {gym.done ? (
-              <Note tone="ok">Gym session done.</Note>
-            ) : (
-              <Btn onClick={() => nav.setMode("lift")} testId="open-lift">
-                <Dumbbell size={16} /> Open Lift
-              </Btn>
-            )}
-          </div>
-        )}
-        {next && (
-          <div data-testid="next-run" style={{ marginTop: 14, borderTop: `1px solid ${COLORS.line}`, paddingTop: 12 }}>
-            <div style={S.label()}>Next run · {engine.fmtDate(next.iso)}</div>
-            <div style={{ ...S.title(), marginTop: 4 }}>{next.title}</div>
-            <WorkoutBody w={next} units={units} showPace={showPace} testId="next-body" />
-            {next.type === "race" && <WarmupRow warmup={engine.warmupFor(next, wctx)} testId="next-warmup" />}
-          </div>
-        )}
-        <button data-testid="free-run" onClick={() => nav.go("run:record", { mode: "free" })} style={{ marginTop: 12, minHeight: 44, color: COLORS.accent, fontFamily: OSWALD, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.6, display: "flex", alignItems: "center", gap: 4 }}>
-          Free run <ChevronRight size={16} />
-        </button>
-      </div>
-    );
-  }
+  const showMap = !(nav.settings && nav.settings.showBodyMap === false);
+  const reload = `${nav.reloadKey}|${tick}`;
 
   return (
     <div data-testid="run-home" style={{ paddingBottom: 40, overflowX: "hidden" }}>
       <div style={{ padding: "28px 24px 0" }}>{header}</div>
       <BetaBanner />
-      {todayCard}
-      {weekLine && (
-        <div data-testid="week-line" style={{ ...S.body(), padding: "0 24px 10px", fontFamily: MONO, fontSize: 12 }}>
-          {weekLine}
+      <div style={{ padding: "0 20px 14px" }}>
+        <QuickRunLog units={units} nav={nav} onSaved={() => setTick((n) => n + 1)} />
+        <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "0 18px", marginTop: 8 }}>
+          <button data-testid="free-run" onClick={() => nav.go("run:record", { mode: "free" })} style={{ minHeight: 44, color: COLORS.accent, fontFamily: OSWALD, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.6 }}>
+            Record with GPS
+          </button>
+          <button data-testid="log-run-free" onClick={() => nav.go("run:log", {})} style={{ minHeight: 44, color: COLORS.accent, fontFamily: OSWALD, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.6 }}>
+            Import a file
+          </button>
         </div>
-      )}
-      {prefs.dailyCheckin && !checkedIn && (
-        <div style={S.card({ display: "flex", alignItems: "center", gap: 12 })}>
-          <ListChecks size={20} color={COLORS.accent} />
-          <div style={{ flex: 1, ...S.text() }}>Daily check-in. It takes 10 seconds.</div>
-          <Btn style={{ width: "auto", padding: "10px 14px" }} onClick={() => nav.go("run:checkin")} testId="home-checkin">
-            Check in
-          </Btn>
-        </div>
-      )}
-      <div style={{ padding: "0 20px 8px" }}>
-        <Btn onClick={() => nav.go("run:log", {})} testId="log-run-free">
-          Log a run that is not in the plan
-        </Btn>
       </div>
-      <div style={{ padding: "0 20px 12px" }}>
-        <Btn onClick={() => nav.go("plan:life")} testId="something-changed">
-          <Activity size={16} /> Something changed?
-        </Btn>
+      <div style={{ padding: "0 20px" }}>
+        {showMap && <BodyCard dates={dates} nav={nav} />}
+        <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} />
+        {plan && (
+          <div data-testid="guide-line" style={{ ...S.body(), fontSize: 12.5, marginBottom: 12 }}>
+            Your guide: {plan.goalName}.{" "}
+            <button data-testid="guide-weeks" onClick={() => nav.go("run:plan", {})} style={{ color: COLORS.accent, fontSize: 12.5, minHeight: 32 }}>
+              See the weeks
+            </button>
+            {" · "}
+            <button data-testid="guide-change" onClick={() => nav.go("plan:setup", {})} style={{ color: COLORS.accent, fontSize: 12.5, minHeight: 32 }}>
+              Change
+            </button>
+          </div>
+        )}
       </div>
       <div style={S.section()}>More</div>
       <div data-testid="quick-links" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, padding: "0 20px" }}>

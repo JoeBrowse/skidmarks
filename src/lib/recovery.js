@@ -1,5 +1,5 @@
 import { EXERCISES, SECONDARY_MUSCLES } from "../data/exercises.js";
-import { activityType, HARD_ACTIVITY_RPE } from "./activities.js";
+import { activityType, isHardActivity, isLightActivity } from "./activities.js";
 import { sessionTime, hoursSince } from "./dates.js";
 import { wasHardEffort } from "./effort.js";
 import { TRAINING } from "./settings.js";
@@ -194,8 +194,11 @@ export function computeMuscleLastMap(sessions, activities) {
     const at = sessionTime(a);
     if (at === null) continue;
     const type = activityType(a.type);
-    const hard = Number(a.rpe) >= HARD_ACTIVITY_RPE;
-    for (const m of type.primary) touch(m, "primary", at, hard);
+    const hard = isHardActivity(a);
+    // Version 2.9: the size of the session (RPE × minutes) sets the work.
+    // A light session counts as indirect work on its muscles.
+    const light = !hard && isLightActivity(a);
+    for (const m of type.primary) touch(m, light ? "secondary" : "primary", at, hard);
     for (const m of type.secondary) touch(m, "secondary", at, hard);
   }
   return map;

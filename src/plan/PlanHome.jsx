@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History, ChevronRight, Activity } from "lucide-react";
+import { Footprints, Play, Dumbbell, Check, CalendarDays, Trophy, ClipboardList, History, ChevronRight, Activity } from "lucide-react";
 import { hexToRgba, COLORS } from "../theme.js";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import * as engine from "../run/engine.js";
@@ -8,19 +8,15 @@ import { todayInfoFor, gymLabel, GYM_TYPE_LABEL, saveMasterAndRebuild, ranWithin
 import { st, oswald, Card, Label, Btn, Chip, Row, WorkoutShape, StepsList, Notice, LinkRow, WarmupBlock, dayLine, usePlanData, Loading, WEEK_ORDER, DAY_SHORT, DAY_LONG } from "./ui.jsx";
 import { targetMinutesNote } from "./planText.js";
 import { loadTempC, warmupContext } from "../runui/RunHome.jsx";
-import { loadRecoveryMap } from "../lib/recovery.js";
-import { BodySide } from "../components/BodyMap.jsx";
-import { STAGE_COLORS } from "../theme.js";
-import { readinessGroups, readinessLines, coachMessage, upcoming } from "./coach.js";
-import { MissedBanner, TodaySessions, BigActions, WeekRow, DaySheet } from "./HomeToday.jsx";
+import { readinessGroups, readyMessage } from "./coach.js";
+import { QuickRunLog, BodyCard, WeekCard, useRecoveryMap } from "./QuickLog.jsx";
 
 /* ---------------------------------------------------------------
-   PLAN HOME
+   PLAN HOME (version 2.9)
 
-   Today first (prototype A): today's run and gym session from the
-   master week, "Something changed?", this week as a strip, the Sunday
-   review prompt, the goal gap (Advanced), niggle follow-up and gym
-   conflicts.
+   How ready your body is (from the muscle map), two big buttons (Log a
+   run, Log a lift), this week as counts, the body map, and links to
+   Your week and the optional running guide. No fixed days.
 --------------------------------------------------------------- */
 
 export const LIFE_CHIPS = [
@@ -178,62 +174,17 @@ function CoachHeadline({ msg, today }) {
   );
 }
 
-/* The muscle readiness map, small, with one line for each stage. Tap it for the Body screen. */
-function BodyCard({ groups, nav }) {
-  const lines = readinessLines(groups);
-  return (
-    <button
-      data-testid="body-card"
-      onClick={() => nav.go("plan:body", {})}
-      aria-label="Muscle readiness. Open the body map."
-      style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 12, marginBottom: 12, color: COLORS.text }}
-    >
-      <div style={{ width: 112, flexShrink: 0, display: "flex", gap: 4 }} aria-hidden="true">
-        <BodySide label="Front" view="front" stages={groups.stages} selected={null} onSelect={() => {}} compact />
-        <BodySide label="Back" view="back" stages={groups.stages} selected={null} onSelect={() => {}} compact />
-      </div>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-        {lines.map((l) => (
-          <div key={l.stage} data-testid={`body-line-${l.stage}`}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: oswald, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.3 }}>
-              <span style={{ width: 9, height: 9, borderRadius: 2.5, background: STAGE_COLORS[l.stage], flexShrink: 0 }} />
-              {l.label}
-            </div>
-            <div style={{ ...st.body(), fontSize: 12 }}>{l.text}</div>
-          </div>
-        ))}
-        <span style={{ ...st.label(), color: COLORS.accent, display: "flex", alignItems: "center", gap: 2 }}>
-          Body map <ChevronRight size={13} />
-        </span>
-      </div>
-    </button>
-  );
-}
-
-/* The two setup steps, in order: your week (days and programme), then your
-   running goal. Each shows until it is done. */
+/* One setup step: your week (how many days you lift and run). The
+   running guide is optional (version 2.9). */
 function SetupSteps({ data, nav }) {
   const hasWeek = !!(data.master && data.master.use);
-  const runs = !data.master || data.master.use !== "lift";
-  const hasGoal = !!(data.plan && data.profile && data.profile.onboarded);
   if (!hasWeek) {
     return (
       <Card testId="setup-week" accent>
         <div style={st.title(18)}>Set up your week</div>
-        <div style={{ ...st.body(), margin: "6px 0 12px" }}>Pick the days that you lift, your programme, and the days that you run.</div>
+        <div style={{ ...st.body(), margin: "6px 0 12px" }}>Say how many days a week you lift and run.</div>
         <Btn testId="setup-week-go" onClick={() => nav.go("plan:your-week", {})}>
           Set up my week
-        </Btn>
-      </Card>
-    );
-  }
-  if (runs && !hasGoal) {
-    return (
-      <Card testId="setup-running" accent>
-        <div style={st.title(18)}>Set your running goal</div>
-        <div style={{ ...st.body(), margin: "6px 0 12px" }}>For example a half marathon. The plan builds up slowly around your gym days.</div>
-        <Btn testId="setup-running-go" onClick={() => nav.go("plan:setup", {})}>
-          Set my goal
         </Btn>
       </Card>
     );
@@ -241,82 +192,72 @@ function SetupSteps({ data, nav }) {
   return null;
 }
 
-/* Version 2.7: today first, big actions, the week, then the body map. */
-function CoachHome({ data, nav, afterRun, tempC, refresh }) {
-  const [dates, setDates] = useState(null);
-  const [sheetDay, setSheetDay] = useState(null);
-  useEffect(() => {
-    let off = false;
-    loadRecoveryMap().then((m) => !off && setDates(m)).catch(() => !off && setDates({}));
-    // The bands are in hours: move the map on by itself, as Lift did.
-    const id = setInterval(() => loadRecoveryMap().then((m) => !off && setDates(m)).catch(() => {}), 60000);
-    return () => {
-      off = true;
-      clearInterval(id);
-    };
-  }, [nav.reloadKey]);
-  const { plan, master, today } = data;
+/* Version 2.9: how ready the body is, two big buttons, this week as
+   counts, and the body map. No fixed days: the user trains when it suits. */
+function CoachHome({ data, nav, refresh }) {
+  const [tick, setTick] = useState(0);
+  const [logging, setLogging] = useState(false);
+  const dates = useRecoveryMap(`${nav.reloadKey}|${tick}`);
+  const { plan, master, profile } = data;
   const hasWeek = !!(plan || (master && master.use));
+  const units = profile && profile.units === "mi" ? "mi" : "km";
   const groups = readinessGroups(dates || {});
-  const info = todayInfoFor(plan, today, master);
-  const items = upcoming(plan, master, today, 1);
-  const ended = plan && !info.day && today >= plan.startIso;
-  const msg = ended
-    ? { headline: "Plan finished", lines: ["Your plan has ended. Choose a new goal in Your goal."] }
-    : coachMessage({ info, plan, today, groups, next: items[0], label: (g) => g.name || GYM_TYPE_LABEL[g.type] || "Gym" });
+  const msg = readyMessage(groups);
   const showMap = !(nav.settings && nav.settings.showBodyMap === false);
+  const runs = !master || master.use !== "lift";
+  const lifts = !master || master.use !== "run";
+  const reload = `${nav.reloadKey}|${tick}`;
+  const big = { minHeight: 84, borderRadius: 16, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: oswald, fontSize: 15, textTransform: "uppercase", letterSpacing: 0.6, padding: "10px 6px", boxSizing: "border-box" };
   return (
     <>
-      {hasWeek && <CoachHeadline msg={{ ...msg, lines: msg.lines.slice(0, 2) }} today={today} />}
-      {plan && <MissedBanner plan={plan} today={today} nav={nav} onChanged={refresh} />}
-      {hasWeek && <TodaySessions info={info} data={data} tempC={tempC} onOpenDay={setSheetDay} />}
-      {hasWeek && <BigActions info={info} nav={nav} today={today} onOpenDay={setSheetDay} />}
-      <NiggleFollowUp data={data} nav={nav} />
-      <ConflictNotice data={data} nav={nav} refresh={refresh} />
-      {hasWeek && (
-        <>
-          <div style={{ ...st.label(), marginBottom: 6 }}>{plan && today < plan.startIso ? "First week · tap a day to change it" : "This week · tap a day to change it"}</div>
-          <WeekRow data={data} onOpenDay={setSheetDay} />
-        </>
+      {hasWeek && dates && <CoachHeadline msg={msg} today={data.today} />}
+      {logging ? (
+        <div style={{ marginBottom: 14 }}>
+          <QuickRunLog units={units} nav={nav} startOpen testId="plan-quick-log" onSaved={() => { setTick((n) => n + 1); refresh && refresh(); }} />
+          <button data-testid="plan-quick-close" onClick={() => setLogging(false)} style={{ minHeight: 44, color: COLORS.textDim, fontSize: 13, width: "100%" }}>
+            Close
+          </button>
+        </div>
+      ) : (
+        <div data-testid="big-actions" style={{ display: "grid", gridTemplateColumns: runs && lifts ? "1fr 1fr" : "1fr", gap: 8, marginBottom: 14 }}>
+          {runs && (
+            <button data-testid="act-log-run" onClick={() => setLogging(true)} style={{ ...big, background: COLORS.accent, color: COLORS.onAccent, border: "none" }}>
+              <Footprints size={24} />
+              Log a run
+            </button>
+          )}
+          {lifts && (
+            <button data-testid="act-log-lift" onClick={() => nav.openLiftScreen("startChoice")} style={{ ...big, background: runs ? COLORS.surface : COLORS.accent, color: runs ? COLORS.text : COLORS.onAccent, border: runs ? `1px solid ${COLORS.line}` : "none" }}>
+              <Dumbbell size={24} color={runs ? COLORS.accent : COLORS.onAccent} />
+              Log a lift
+            </button>
+          )}
+        </div>
       )}
-      {showMap && dates && <BodyCard groups={groups} nav={nav} />}
+      <NiggleFollowUp data={data} nav={nav} />
+      {hasWeek && <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} />}
+      {showMap && <BodyCard dates={dates} nav={nav} />}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 16px", margin: "4px 0 10px" }}>
         <button data-testid="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
           Your week
         </button>
-        <button data-testid="link-setup" onClick={() => nav.go("plan:setup", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
-          {plan ? `Goal: ${plan.goalName}` : "Your goal"}
-        </button>
-        {plan && (
-          <button data-testid="link-week" onClick={() => nav.go("run:plan", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
-            All weeks
+        {runs && (
+          <button data-testid="link-setup" onClick={() => nav.go("plan:setup", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+            {plan ? `Guide: ${plan.goalName}` : "Running guide (optional)"}
           </button>
         )}
         {plan && (
-          <button data-testid="link-changes" onClick={() => nav.go("plan:changes", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
-            What changed
+          <button data-testid="link-week" onClick={() => nav.go("run:plan", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+            Guide weeks
           </button>
         )}
       </div>
-      {sheetDay && <DaySheet iso={sheetDay} data={data} nav={nav} onClose={() => setSheetDay(null)} onChanged={refresh} />}
     </>
   );
 }
 
 export function PlanHome({ nav }) {
   const [data, refresh] = usePlanData(nav);
-  const [afterRun, setAfterRun] = useState(false);
-  // The warm-up changes in the cold, so read the weather cache as Run home does.
-  const [tempC, setTempC] = useState(null);
-  useEffect(() => {
-    loadTempC().then(setTempC).catch(() => setTempC(null));
-  }, [nav.reloadKey]);
-  useEffect(() => {
-    listActivities()
-      .then((l) => ranWithinHours(2, l))
-      .then(setAfterRun)
-      .catch(() => setAfterRun(false));
-  }, [nav.reloadKey]);
 
   return (
     <div data-testid="plan-home" style={{ padding: "28px 20px 48px" }}>
@@ -326,7 +267,7 @@ export function PlanHome({ nav }) {
       ) : (
         <>
           <SetupSteps data={data} nav={nav} />
-          <CoachHome data={data} nav={nav} afterRun={afterRun} tempC={tempC} refresh={refresh} />
+          <CoachHome data={data} nav={nav} refresh={refresh} />
           <div style={{ ...st.body(), fontSize: 11.5, marginTop: 16 }}>
             This app gives general training information. It is not medical advice. Stop and get help if you feel pain, chest pain, faintness or very short of breath.
           </div>

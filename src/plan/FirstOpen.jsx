@@ -123,6 +123,12 @@ export function FirstOpen({ onDone, initialAppMode = "simple" }) {
     setError("");
     try {
       await saveYourWeek(answers, week);
+      // Version 2.9: the running guide is optional. Ask once.
+      if (answers.use === "run" || answers.use === "both") {
+        setBusy(false);
+        setStep("guide");
+        return;
+      }
       await onDone({ use: answers.use, appMode });
     } catch (e) {
       setError("The app cannot save your week. Try again.");
@@ -148,7 +154,7 @@ export function FirstOpen({ onDone, initialAppMode = "simple" }) {
           </button>
           <Brand />
           <BigTitle>Your week</BigTitle>
-          <div style={{ ...st.body(), fontSize: 14, marginBottom: 16 }}>Answer the questions. The app then proposes a week. You can change each day.</div>
+          <div style={{ ...st.body(), fontSize: 14, marginBottom: 16 }}>Say how often you train. Train on the days that suit you, and log what you do.</div>
           {web && (
             <div data-testid="first-web-limits" style={{ ...st.body(), fontSize: 13, background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
               {WEB_LIMITS_SHORT}
@@ -156,6 +162,23 @@ export function FirstOpen({ onDone, initialAppMode = "simple" }) {
           )}
           {error && <div style={{ ...st.text(), color: COLORS.bad, marginBottom: 10 }}>{error}</div>}
           {ctx ? <YourWeek key={use} use={use} prevMaster={ctx.master} profile={ctx.profile} onSave={save} busy={busy} /> : null}
+        </div>
+      )}
+      {step === "guide" && (
+        <div data-testid="first-guide" style={{ flex: 1, padding: "20px 20px 40px", maxWidth: 460, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+          <Brand />
+          <BigTitle>A running guide?</BigTitle>
+          <div style={{ ...st.body(), fontSize: 14, marginBottom: 16 }}>
+            It is optional. Give a recent run and a goal. The app then shows how much to add each week, slowly and safely. It does not tell you what to do each day.
+          </div>
+          <div style={{ display: "grid", gap: 8 }}>
+            <Btn testId="guide-yes" disabled={busy} onClick={async () => { setBusy(true); await onDone({ use, appMode, openGuide: true }); }}>
+              Set up a guide
+            </Btn>
+            <Btn kind="secondary" testId="guide-no" disabled={busy} onClick={async () => { setBusy(true); await onDone({ use, appMode }); }}>
+              Not now. Just log my runs
+            </Btn>
+          </div>
         </div>
       )}
     </div>
