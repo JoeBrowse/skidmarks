@@ -5,7 +5,7 @@
 **Skid Marks** is a free running coach and gym tracker in one Android app (React 18 + Vite, wrapped with Capacitor 8). It has two tabs (version 2.10): **Home** (mode id `plan`: log a run or a lift, the body map, this week, the optional running guide) and **Lift** (the gym tracker). The old Run mode opens Home. All features are free. No ads, no accounts, no data sales. Data stays on the phone. Licence: GPL-3.0-or-later.
 
 - Package ID: `com.skidmarks.app`. App version: see `package.json`.
-- The decisions for V1 are in `docs/v1-spec.md`, and for 2.1 in `docs/v1.1-spec.md` (first open, hybrid week, setups; section 7: the simpler 2.4 Plan and Run, with Run in beta; section 13: 2.9, log first, days per week, the optional guide; section 14: 2.10, two tabs, one rule for logged runs, Health Connect). Read them before you change behaviour. The rules for running and lifting together come from `docs/research/concurrent-training.md`.
+- The decisions for V1 are in `docs/v1-spec.md`, and for 2.1 in `docs/v1.1-spec.md` (first open, hybrid week, setups; section 7: the simpler 2.4 Plan and Run, with Run in beta; section 13: 2.9, log first, days per week, the optional guide; section 14: 2.10, two tabs, one rule for logged runs, Health Connect; section 15: 2.11, exercise ways, Restore, rep ranges). Read them before you change behaviour. The rules for running and lifting together come from `docs/research/concurrent-training.md`.
 
 ## Writing style
 
@@ -37,7 +37,7 @@ Android: GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on 
 | `src/shared/` | `store.js` (one activity store and storage keys), `load.js` (one load model), `import/` (GPX, TCX, FIT, ZIP), `intervals.js`, `healthConnect.js` (Android only), `weather.js` (Open-Meteo), `export.js`, `ui/DataScreen.jsx`, `ui/WebInstall.jsx` (install hint and the web version panel). |
 | `src/modes/` | Tab switch (Home, Lift) and screen registry. How to add a screen: `src/modes/README.md`. |
 | `src/lib/webApp.js` | Web version: browser or app, installed or not, the install prompt, install steps and `WEB_LIMITS`. |
-| `src/screens/`, `src/components/`, `src/lib/`, `src/data/`, `src/theme.js` | Lift mode. The storage key prefix stays `iron-log:` (`STORAGE_PREFIX` in `src/lib/storage.js`) so that old data still loads. Do not change it. |
+| `src/screens/`, `src/components/`, `src/lib/`, `src/data/`, `src/theme.js` | Lift mode. Exercise ways: `EXERCISE_METHODS` and `VARIANT_NAMES` in `src/data/exercises.js`, names from `exerciseDisplayName` in `src/lib/exercises.js`. Rep ranges and the 50% warm-up set: `src/lib/repRange.js`. Restore: `restoreStockDatabase` in `src/lib/exerciseLibrary.js`. The storage key prefix stays `iron-log:` (`STORAGE_PREFIX` in `src/lib/storage.js`) so that old data still loads. Do not change it. |
 | `wear/` | Wear OS watch app (Kotlin, Compose for Wear OS, Health Services). Own Gradle project: `cd wear && ./gradlew assembleDebug testDebugUnitTest`. `app/src/main/java/com/skidmarks/app/coach/` is a pure Kotlin port of the recorder logic; `ParityTest` checks it against `parity.json`, which `test/wear.test.mjs` writes (`UPDATE_WEAR_FIXTURE=1 npm test`). Guide: `docs/wear-os.md`. |
 | `native/wear-bridge/` | Local Capacitor plugin `WearBridge` (Wear OS Data Layer): plan to the watch, runs from the watch. JS side: `src/shared/wear.js`. |
 | `test/` | `node:test` suites. `test/index.js` loads every `*.test.mjs`. |

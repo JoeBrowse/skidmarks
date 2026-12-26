@@ -1,0 +1,116 @@
+// Version 2.11: exercise variations, full names, muscles, restore,
+// rep ranges and the 50% warm-up set.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EXERCISES, ALL_EXERCISES_BY_ID as A, EXERCISE_METHODS, VARIANT_NAMES, SECONDARY_MUSCLES, SHIPPED_ORDER, METHOD_KIND } from '../src/data/exercises.js';
+import { exerciseDisplayName, variantName, methodsFor, defaultMethodFor, exerciseMatchesQuery, matchingMethods, isCableExercise, isMachineExercise } from '../src/lib/exercises.js';
+import { normaliseRange, rangeOfEntry, rangeText, rangeHint, feelerSet } from '../src/lib/repRange.js';
+
+const MUSCLES = new Set(Object.keys(EXERCISES));
+
+test('every method has a full name, and every name is unique', () => {
+  const seen = new Map();
+  for (const [id, ex] of Object.entries(A)) {
+    if (ex.type === 'mobility') continue;
+    for (const m of methodsFor(id)) {
+      const n = variantName(ex, m);
+      assert.ok(n && n.length > 2, `${id} ${m}`);
+      assert.ok(!seen.has(n), `${n} is used by ${seen.get(n)} and ${id}`);
+      seen.set(n, id);
+    }
+  }
+  for (const id of Object.keys(VARIANT_NAMES)) {
+    for (const m of Object.keys(VARIANT_NAMES[id])) assert.ok(methodsFor(id).includes(m), `${id}: no method ${m}`);
+  }
+});
+
+test('full names read the way a lifter says them', () => {
+  assert.equal(variantName(A['incline-press'], 'Dumbbell'), 'Incline Dumbbell Press');
+  assert.equal(exerciseDisplayName(A['incline-press']), 'Incline Dumbbell Press');
+  assert.equal(variantName(A['bent-over-row'], 'T-Bar'), 'T-Bar Row');
+  assert.equal(variantName(A['squat'], 'Hack'), 'Hack Squat');
+  assert.equal(variantName(A['pull-ups'], 'Bodyweight'), 'Pull-Up');
+  assert.equal(variantName(A['pull-ups'], 'Assisted'), 'Assisted Pull-Up');
+  assert.equal(variantName(A['plank'], 'Bodyweight'), 'Plank');
+  assert.equal(exerciseDisplayName(A['pec-deck']), 'Pec Deck');
+});
+
+test('the old default method stays first, so old sessions keep their meaning', () => {
+  const OLD_FIRST = {
+    'bench-press': 'Barbell', 'incline-press': 'Dumbbell', 'bent-over-row': 'Barbell', 'chest-supported-row': 'Machine',
+    'pullover': 'Dumbbell', 'overhead-press': 'Barbell', 'front-raise': 'Dumbbell', 'lateral-raise': 'Cable',
+    'upright-row': 'Cable', 'reverse-fly': 'Cable', 'preacher-curl': 'EZ Bar', 'hammer-curl': 'Dumbbell',
+    'eugene-curl': 'Cable', 'reverse-eugene-curl': 'Cable', 'overhead-extension': 'Cable', 'skull-crusher': 'Dumbbell',
+    'close-grip-bench': 'Barbell', 'squat': 'Back', 'lunge': 'Dumbbell', 'romanian-deadlift': 'Barbell',
+    'good-morning': 'Barbell', 'hip-thrust': 'Barbell', 'bulgarian-split-squat': 'Dumbbell', 'reverse-lunge': 'Dumbbell',
+    'hip-abduction': 'Machine', 'hip-adduction': 'Machine', 'standing-calf-raise': 'Machine', 'tibialis-raise': 'Kettlebell',
+    'reverse-curl': 'Barbell', 'wrist-curl': 'Dumbbell', 'reverse-wrist-curl': 'Dumbbell', 'shrug': 'Dumbbell',
+    'farmers-carry': 'Kettlebell', 'deadlift': 'Barbell',
+  };
+  for (const [id, m] of Object.entries(OLD_FIRST)) assert.equal(defaultMethodFor(id), m, id);
+  // New method lists: the first entry is the way the exercise was before.
+  assert.equal(defaultMethodFor('cable-fly'), 'Mid');
+  assert.equal(defaultMethodFor('cable-curl'), 'Cable');
+  assert.equal(defaultMethodFor('lat-pulldown'), 'Cable');
+  assert.equal(defaultMethodFor('leg-curl'), 'Lying');
+  assert.equal(variantName(A['leg-curl'], 'Lying'), 'Lying Leg Curl');
+});
+
+test('cable and machine status follows the method', () => {
+  assert.equal(isCableExercise(A['cable-curl'], 'Barbell'), false);
+  assert.equal(isCableExercise(A['cable-curl'], 'Cable'), true);
+  assert.equal(isMachineExercise(A['lat-pulldown'], 'Machine'), true);
+  assert.equal(isCableExercise(A['lat-pulldown'], 'Machine'), false);
+  assert.equal(isMachineExercise(A['squat'], 'Goblet'), false);
+  assert.equal(isMachineExercise(A['squat'], 'Hack'), true);
+  assert.equal(isMachineExercise(A['seated-dips'], 'Bodyweight'), false);
+  for (const k of Object.values(METHOD_KIND)) assert.ok(['free', 'cable', 'machine'].includes(k));
+});
+
+test('search finds a way by its full name', () => {
+  assert.ok(exerciseMatchesQuery(A['bent-over-row'], 't-bar'));
+  assert.deepEqual(matchingMethods(A['squat'], 'goblet'), ['Goblet']);
+  assert.ok(exerciseMatchesQuery(A['incline-press'], 'incline dumbbell'));
+  assert.ok(exerciseMatchesQuery(A['chin-up'], 'chin up'));
+});
+
+test('every muscle in the tables is a real group; no exercise lists its own muscle as secondary', () => {
+  for (const [id, list] of Object.entries(SECONDARY_MUSCLES)) {
+    assert.ok(A[id], id);
+    for (const m of list) assert.ok(MUSCLES.has(m), `${id}: ${m}`);
+    const own = Object.entries(EXERCISES).find(([, l]) => l.some((e) => e.id === id))[0];
+    assert.ok(!list.includes(own), `${id} lists ${own}`);
+  }
+  for (const id of Object.keys(EXERCISE_METHODS)) assert.ok(A[id], id);
+  // A few checks of the 2.11 review.
+  assert.ok(SECONDARY_MUSCLES['overhead-press'].includes('Triceps'));
+  assert.ok(SECONDARY_MUSCLES['deadlift'].includes('Quads'));
+  assert.ok(!SECONDARY_MUSCLES['squat'].includes('Hamstrings'));
+  assert.ok(SECONDARY_MUSCLES['cable-fly'].includes('Front Delts'));
+});
+
+test('the shipped order lists every built-in exercise once', () => {
+  const ids = Object.values(SHIPPED_ORDER).flat();
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ['decline-press', 'dumbbell-fly', 'chin-up']) assert.ok(ids.includes(id), id);
+});
+
+test('rep ranges and hints', () => {
+  assert.deepEqual(normaliseRange(12, 8), { low: 8, high: 12 });
+  assert.deepEqual(normaliseRange(10, null), { low: 10, high: 10 });
+  assert.equal(normaliseRange(null, null), null);
+  assert.deepEqual(rangeOfEntry({ reps: 8 }), { low: 8, high: 8 });
+  assert.deepEqual(rangeOfEntry({ repLow: 6, repHigh: 10 }), { low: 6, high: 10 });
+  assert.equal(rangeText({ low: 8, high: 12 }), '8–12 reps');
+  const r = { low: 8, high: 12 };
+  assert.equal(rangeHint(r, [{ reps: '12' }, { reps: '13' }]).kind, 'add');
+  assert.equal(rangeHint(r, [{ reps: '9' }, { reps: '7' }]).kind, 'keep');
+  assert.equal(rangeHint(r, [{ reps: '10' }, { reps: '9' }]).kind, 'more');
+  assert.equal(rangeHint(r, []), null);
+});
+
+test('one warm-up set at 50% of the working weight', () => {
+  assert.deepEqual(feelerSet(100, 'compound'), { weight: '50', reps: 8 });
+  assert.deepEqual(feelerSet(12.5, 'isolation'), { weight: '6.5', reps: 10 });
+  assert.equal(feelerSet(null, 'compound').placeholder, true);
+});

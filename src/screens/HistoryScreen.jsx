@@ -2,7 +2,10 @@ import { useState, useEffect } from "react";
 import { ChevronRight, Plus, Check, Trash2, Pencil, X } from "lucide-react";
 import { ALL_EXERCISES_BY_ID } from "../data/exercises.js";
 import { sortByAt } from "../lib/dates.js";
-import { methodsFor, defaultMethodFor, hasMethodChoice, isCableExercise, getCableGrips, isMachineExercise } from "../lib/exercises.js";
+import { methodsFor, defaultMethodFor, hasMethodChoice, isCableExercise, getCableGrips, isMachineExercise, exerciseDisplayName } from "../lib/exercises.js";
+
+// Version 2.11: the full name of the way that was logged.
+const fullNameOf = (ex) => (ALL_EXERCISES_BY_ID[ex.id] ? exerciseDisplayName(ALL_EXERCISES_BY_ID[ex.id], ex.method || null) : ex.name);
 import { setHasData } from "../lib/history.js";
 import { capHistory } from "../lib/settings.js";
 import { safeGet, safeSet } from "../lib/storage.js";
@@ -69,10 +72,10 @@ export function HistoryScreen({ onBack, settings }) {
   function removeDraftExercise(exIdx) {
     setEditDraft((prev) => prev.filter((_, i) => i !== exIdx));
   }
-  function addDraftExercise(ex, muscle) {
+  function addDraftExercise(ex, muscle, way) {
     setEditDraft((prev) => {
       if (prev.some((e) => e.id === ex.id)) return prev; // already in this session
-      return [...prev, { id: ex.id, name: ex.name, muscle: muscle || ex.muscle, type: ex.type, sets: [{ weight: "", reps: "" }] }];
+      return [...prev, { id: ex.id, name: ex.name, muscle: muscle || ex.muscle, type: ex.type, ...(way ? { method: way } : {}), sets: [{ weight: "", reps: "" }] }];
     });
     setAddExOpen(false);
   }
@@ -181,7 +184,7 @@ export function HistoryScreen({ onBack, settings }) {
                     {s.exercises.map((ex) => (
                       <div key={ex.id} style={{ marginBottom: 10 }}>
                         <div style={{ color: COLORS.text, fontSize: 13.5, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", marginBottom: 3 }}>
-                          {ex.name}
+                          {fullNameOf(ex)}
                         </div>
                         <div style={{ color: COLORS.textDim, fontSize: 12, fontFamily: "'JetBrains Mono', monospace" }}>
                           {ex.sets.map((set, i) => `${set.weight || "–"}×${set.reps || "–"}`).join("  ·  ")}
@@ -216,7 +219,7 @@ export function HistoryScreen({ onBack, settings }) {
                       <div key={ex.id} style={{ marginBottom: 14 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                           <span style={{ color: COLORS.text, fontSize: 13.5, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase" }}>
-                            {ex.name}
+                            {fullNameOf(ex)}
                           </span>
                           <button
                             onClick={() => removeDraftExercise(exIdx)}
@@ -328,7 +331,7 @@ export function HistoryScreen({ onBack, settings }) {
                           surface={COLORS.surface}
                           maxHeight={320}
                           excludeIds={new Set(editDraft.map((e) => e.id))}
-                          onAdd={(ex, m) => addDraftExercise(ex, m)}
+                          onAdd={(ex, m, way) => addDraftExercise(ex, m, way)}
                         />
                       </div>
                     )}

@@ -2,18 +2,21 @@ export const EXERCISES = {
   Chest: [
     { id: "bench-press", name: "Bench Press", type: "compound", pattern: "press", cue: "Hold the shoulder blades back and down. Lower the bar to the lower chest. Do not let the elbows go out to 90 degrees." },
     { id: "incline-press", name: "Incline Press", type: "compound", pattern: "press-incline", cue: "Set the bench at 30-45 degrees. A steeper angle makes it a shoulder press." },
+    { id: "decline-press", name: "Decline Press", type: "compound", pattern: "press-decline", cue: "Hook the feet under the pads. Lower the weight to the lower chest. Keep the shoulder blades back. Have a spotter for heavy barbell sets." },
     { id: "dips", name: "Dips", type: "compound", pattern: "press-dip", cue: "Lean the torso forward. Let the elbows move out a little. An upright body with tucked elbows trains the triceps more." },
     { id: "cable-fly", name: "Cable Fly", type: "isolation", pattern: "fly", cue: "Keep a small bend in the elbows. Bring the hands together and slightly across. Control the weight on the way back." },
+    { id: "dumbbell-fly", name: "Dumbbell Fly", type: "isolation", pattern: "fly", cue: "Keep a small bend in the elbows. Lower the dumbbells out to the sides until you feel a stretch. Bring them up in a wide arc. Stop before they touch." },
     { id: "pec-deck", name: "Pec Deck", type: "isolation", pattern: "fly", cue: "Set the seat so that the handles are at chest height. Squeeze for one second at the middle. Control the return." },
     { id: "push-up", name: "Push-Up", type: "compound", pattern: "press-bodyweight", cue: "Keep a straight line from the shoulders to the ankles. Lower the chest to the floor. Keep the elbows at about 45 degrees." },
   ],
   Back: [
     { id: "pull-ups", name: "Pull-Up", type: "compound", pattern: "vertical-pull", cue: "Start from a full hang. Pull the elbows down and back. Stop at the top, then lower slowly." },
+    { id: "chin-up", name: "Chin-Up", type: "compound", pattern: "vertical-pull", cue: "Use an underhand grip, about shoulder width. Start from a full hang. Pull the chest to the bar. Lower slowly." },
     { id: "bent-over-row", name: "Bent-Over Row", type: "compound", pattern: "horizontal-pull", cue: "Bend at the hips to about 45 degrees and hold that angle. Pull to the belly button. Squeeze the shoulder blades, then lower slowly." },
     { id: "lat-pulldown", name: "Lat Pulldown", type: "compound", pattern: "vertical-pull", cue: "Pull with the elbows first. Pull the bar to the upper chest. Control the bar all the way back up." },
     { id: "chest-supported-row", name: "Chest-Supported Row", type: "compound", pattern: "horizontal-pull", cue: "Keep the chest on the pad for the full set. If the chest comes off the pad, the weight is too heavy." },
     { id: "cable-row", name: "Seated Cable Row", type: "compound", pattern: "horizontal-pull", cue: "Pull to the torso with the elbows close to the body. Squeeze the shoulder blades together for one second. Stay upright." },
-    { id: "db-row", name: "Dumbbell Row", type: "compound", pattern: "horizontal-pull", cue: "Stretch fully at the bottom. Pull the elbow toward the hip. Keep the torso square. Do not turn the torso." },
+    { id: "db-row", name: "One-Arm Dumbbell Row", type: "compound", pattern: "horizontal-pull", cue: "Stretch fully at the bottom. Pull the elbow toward the hip. Keep the torso square. Do not turn the torso." },
     { id: "straight-arm-pulldown", name: "Straight-Arm Pulldown", type: "isolation", pattern: "isolation-pull", cue: "Keep the arms almost straight. Pull with the lats, not the triceps. Stop when the bar touches the thighs." },
     { id: "pullover", name: "Pullover", type: "isolation", pattern: "pullover", cue: "Keep the ribs down. Stretch overhead, but do not arch the lower back. Pull back with the arms almost straight." },
   ],
@@ -31,14 +34,14 @@ export const EXERCISES = {
   ],
   Biceps: [
     { id: "preacher-curl", name: "Preacher Curl", type: "isolation", pattern: "curl-strict", cue: "Put the armpits on the top of the pad. Stop just before the arms are straight. Squeeze at the top." },
-    { id: "cable-curl", name: "Cable Curl", type: "isolation", pattern: "curl-standard", cue: "Keep the muscle under tension. Lower as slowly as you lift. Keep the elbows at your sides." },
+    { id: "cable-curl", name: "Biceps Curl", type: "isolation", pattern: "curl-standard", cue: "Keep the muscle under tension. Lower as slowly as you lift. Keep the elbows at your sides." },
     { id: "hammer-curl", name: "Hammer Curl", type: "isolation", pattern: "curl-hammer", cue: "Keep the palms facing each other. Do not swing. Lower slowly. This trains the brachialis under the bicep." },
     { id: "incline-curl", name: "Incline Curl", type: "isolation", pattern: "curl-stretch", cue: "Let the arms hang behind the body for a full stretch. Do not let the shoulders move forward when you curl." },
   ],
   Triceps: [
-    { id: "overhead-extension", name: "Overhead Extension", type: "isolation", pattern: "extension-overhead", cue: "Keep the elbows pointed forward and still. The stretch overhead trains the long head." },
-    { id: "pushdown", name: "Pushdown", type: "isolation", pattern: "extension-pushdown", cue: "Keep the upper arms against the ribs. Straighten the arms fully. Let the bar come back only while the elbows stay still." },
-    { id: "seated-dips", name: "Seated Dips", type: "compound", pattern: "press-dip", cue: "Stay upright. Keep the elbows close to the body. This keeps the load on the triceps, not the chest." },
+    { id: "overhead-extension", name: "Overhead Triceps Extension", type: "isolation", pattern: "extension-overhead", cue: "Keep the elbows pointed forward and still. The stretch overhead trains the long head." },
+    { id: "pushdown", name: "Triceps Pushdown", type: "isolation", pattern: "extension-pushdown", cue: "Keep the upper arms against the ribs. Straighten the arms fully. Let the bar come back only while the elbows stay still." },
+    { id: "seated-dips", name: "Bench Dips", type: "compound", pattern: "press-dip", cue: "Put the hands on a bench behind you. Stay upright. Keep the elbows close to the body. Do not go lower than the upper arms level with the floor." },
     { id: "skull-crusher", name: "Skull Crusher", type: "isolation", pattern: "extension-lying", cue: "Lower the weight behind the head, not to the forehead. Keep the elbows still. Do not let the elbows move apart." },
     { id: "close-grip-bench", name: "Close-Grip Bench Press", type: "compound", pattern: "press", cue: "Put the hands about shoulder width apart. A narrower grip can hurt the wrists. Keep the elbows in. Lower the bar to the lower chest." },
     { id: "hack-dips", name: "Hack Dips", type: "compound", pattern: "press-dip", cue: "Keep the back flat against the pad. Push through the heels of the hands. Straighten the arms, but do not lift the shoulders." },
@@ -52,7 +55,7 @@ export const EXERCISES = {
   Hamstrings: [
     { id: "romanian-deadlift", name: "Romanian Deadlift", type: "compound", pattern: "hinge", cue: "Push the hips back with a small bend in the knees. Keep the bar against the legs. Stop when the back starts to round." },
     { id: "seated-leg-curl", name: "Seated Leg Curl", type: "isolation", pattern: "flexion-seated", cue: "Keep the hips down in the seat. The stretch at the top is the most useful part of this exercise." },
-    { id: "leg-curl", name: "Lying Leg Curl", type: "isolation", pattern: "flexion", cue: "Push the hips into the pad. Curl all the way. Lower slowly. Do not let the weight stack drop." },
+    { id: "leg-curl", name: "Leg Curl", type: "isolation", pattern: "flexion", cue: "Push the hips into the pad. Curl all the way. Lower slowly. Do not let the weight stack drop." },
     { id: "nordic-curl", name: "Nordic Curl", type: "isolation", pattern: "flexion", cue: "Lower as slowly as possible. Keep the hips straight. Use the hands only when you cannot hold the position." },
     { id: "good-morning", name: "Good Morning", type: "compound", pattern: "hinge", cue: "Use a light weight. Bend at the hips and keep the spine neutral. Push the hips forward to stand up. Do not pull with the back." },
     { id: "glute-ham-raise", name: "Glute-Ham Raise", type: "compound", pattern: "flexion", cue: "Keep the hips straight. If you bend at the hip, it becomes a back raise. Lower slowly. Pull with the hamstrings." },
@@ -95,7 +98,7 @@ export const EXERCISES = {
   ],
   "Lower Back": [
     { id: "deadlift", name: "Deadlift", type: "compound", pattern: "hinge", cue: "Tighten the core before each rep. Keep the bar against the shins. Push the floor away. Do not pull with the back." },
-    { id: "back-extension", name: "45° Back Extension", type: "isolation", pattern: "extension-back", cue: "Choose a round or a neutral back. Keep that position. Squeeze the glutes at the top. Do not bend back past straight." },
+    { id: "back-extension", name: "Back Extension", type: "isolation", pattern: "extension-back", cue: "Choose a round or a neutral back. Keep that position. Squeeze the glutes at the top. Do not bend back past straight." },
   ],
 };
 
@@ -129,12 +132,23 @@ export const EXERCISES = {
    one movement across two ids. Aliases instead: one entry, several names. */
 export const EXERCISE_ALIASES = {
   "push-up": ["press-up", "press ups", "pressup", "pushup"],
-  "pull-ups": ["pullup", "chin up", "chinup"],
+  "pull-ups": ["pullup", "pull up"],
+  "chin-up": ["chin up", "chinup", "underhand pull-up"],
+  "decline-press": ["decline bench"],
+  "dumbbell-fly": ["db fly", "flye", "dumbbell flye"],
+  "cable-curl": ["cable curl", "barbell curl", "dumbbell curl", "ez bar curl", "bicep curl"],
+  "pushdown": ["pushdown", "tricep pushdown", "rope pushdown"],
+  "leg-curl": ["lying leg curl", "standing leg curl", "hamstring curl"],
+  "db-row": ["dumbbell row", "single arm row", "one arm row"],
+  "seated-dips": ["seated dips", "bench dip", "chair dips"],
+  "back-extension": ["45 back extension", "hyperextension", "45° back extension"],
+  "squat": ["back squat", "front squat", "hack squat", "goblet squat", "belt squat", "pendulum squat"],
+  "deadlift": ["trap bar", "hex bar", "sumo deadlift"],
+  "bent-over-row": ["barbell row", "bent over row", "pendlay row", "t-bar row", "t bar row"],
   "overhead-press": ["ohp", "military press", "shoulder press", "strict press"],
   "romanian-deadlift": ["rdl", "stiff leg deadlift"],
   "lateral-raise": ["side raise", "lat raise", "side lateral"],
   "leg-press": ["legpress"],
-  "bent-over-row": ["barbell row", "bent over row", "pendlay row"],
   "lat-pulldown": ["pulldown", "lat pull down"],
   "standing-calf-raise": ["calf raise", "calves"],
   "seated-calf-raise": ["calf raise", "calves", "soleus"],
@@ -145,20 +159,31 @@ export const EXERCISE_ALIASES = {
 };
 
 export const SECONDARY_MUSCLES = {
+  // Version 2.11 review. A secondary muscle does real work in the lift, not
+  // only holds a position. Grip counts (Forearms) where the load hangs from
+  // the hands for long sets: pull-ups, deadlifts, carries.
   "bench-press": ["Triceps", "Front Delts"],
-  "incline-press": ["Triceps", "Front Delts"],
+  "incline-press": ["Front Delts", "Triceps"],
+  "decline-press": ["Triceps", "Front Delts"],
   "dips": ["Triceps", "Front Delts"],
+  "cable-fly": ["Front Delts"],
+  "dumbbell-fly": ["Front Delts"],
+  "pec-deck": ["Front Delts"],
   "push-up": ["Triceps", "Front Delts", "Core"],
-  "pull-ups": ["Biceps", "Core"],
+  "pull-ups": ["Biceps", "Rear Delts", "Forearms"],
+  "chin-up": ["Biceps", "Rear Delts", "Forearms"],
   "bent-over-row": ["Rear Delts", "Biceps", "Lower Back", "Traps"],
-  "lat-pulldown": ["Biceps"],
-  "chest-supported-row": ["Rear Delts", "Biceps"],
-  "cable-row": ["Biceps", "Rear Delts"],
+  "lat-pulldown": ["Biceps", "Rear Delts"],
+  "chest-supported-row": ["Rear Delts", "Biceps", "Traps"],
+  "cable-row": ["Biceps", "Rear Delts", "Traps"],
   "db-row": ["Biceps", "Rear Delts", "Traps"],
-  "overhead-press": ["Side Delts"],
-  "upright-row": ["Traps", "Rear Delts", "Biceps"],
-  "reverse-fly": ["Back"],
-  "face-pull": ["Back", "Traps"],
+  "straight-arm-pulldown": ["Triceps"],
+  "pullover": ["Chest", "Triceps"],
+  "overhead-press": ["Triceps", "Side Delts", "Traps"],
+  "front-raise": ["Chest"],
+  "upright-row": ["Traps", "Front Delts", "Biceps"],
+  "reverse-fly": ["Traps", "Back"],
+  "face-pull": ["Traps", "Back"],
   "preacher-curl": ["Forearms"],
   "cable-curl": ["Forearms"],
   "hammer-curl": ["Forearms"],
@@ -166,28 +191,30 @@ export const SECONDARY_MUSCLES = {
   "seated-dips": ["Chest", "Front Delts"],
   "close-grip-bench": ["Chest", "Front Delts"],
   "hack-dips": ["Chest", "Front Delts"],
-  "squat": ["Glutes", "Hamstrings", "Core"],
+  "squat": ["Glutes", "Lower Back", "Core"],
   "leg-press": ["Glutes"],
-  "lunge": ["Glutes", "Hamstrings"],
-  "romanian-deadlift": ["Glutes", "Lower Back", "Traps"],
+  "lunge": ["Glutes"],
+  "romanian-deadlift": ["Glutes", "Lower Back", "Forearms"],
   "seated-leg-curl": ["Calves"],
   "leg-curl": ["Calves"],
-  "nordic-curl": ["Glutes", "Calves"],
+  "nordic-curl": ["Calves"],
   "good-morning": ["Glutes", "Lower Back"],
   "glute-ham-raise": ["Glutes", "Calves"],
-  "hip-thrust": ["Hamstrings"],
+  "hip-thrust": ["Hamstrings", "Quads"],
   "bulgarian-split-squat": ["Quads"],
-  "reverse-lunge": ["Quads", "Hamstrings"],
+  "cable-kickback": ["Hamstrings"],
+  "reverse-lunge": ["Quads"],
   "reverse-curl": ["Biceps"],
   "eugene-curl": ["Biceps"],
   "reverse-eugene-curl": ["Biceps"],
-  "dead-hang": ["Back", "Front Delts", "Traps"],
-  "plate-pinch": ["Traps"],
+  "dead-hang": ["Back"],
+  "plate-pinch": [],
   "shrug": ["Forearms"],
   "farmers-carry": ["Forearms", "Core"],
+  "hanging-leg-raise": ["Forearms"],
   "ab-wheel": ["Back", "Front Delts"],
   "plank": ["Glutes"],
-  "deadlift": ["Glutes", "Hamstrings", "Traps"],
+  "deadlift": ["Glutes", "Hamstrings", "Quads", "Traps", "Forearms"],
   "back-extension": ["Glutes", "Hamstrings"],
 };
 
@@ -226,6 +253,7 @@ export const BODYWEIGHT_LOADINGS = ["Bodyweight", "Weighted"];
 export const CALISTHENIC_LOADING_BY_ID = {
   "dips": CALISTHENIC_LOADINGS,
   "pull-ups": CALISTHENIC_LOADINGS,
+  "chin-up": CALISTHENIC_LOADINGS,
   "push-up": CALISTHENIC_LOADINGS,
   "nordic-curl": CALISTHENIC_LOADINGS,
   // Hung, propped or braced against your own weight, with a plate, a
@@ -241,43 +269,165 @@ export const CALISTHENIC_LOADING_BY_ID = {
 };
 
 export const EXERCISE_METHODS = {
+  // Version 2.11: the first entry of each list is the default, and it is
+  // what an old session with no method meant. Never put a new entry first
+  // in a list that existed before 2.11. Add new entries at the end.
+  // Bodyweight movements are not listed here: their choices come from
+  // CALISTHENIC_LOADING_BY_ID.
   "bench-press": ["Barbell", "Dumbbell", "Smith Machine", "Machine"],
-  // Bodyweight movements are not listed here — their choices come from
-  // CALISTHENIC_LOADING_BY_ID, so that how a dip is loaded is defined in
-  // one place rather than kept in step across two tables.
-  "incline-press": ["Dumbbell", "Barbell", "Smith Machine", "Machine"],
-  "bent-over-row": ["Barbell", "Dumbbell", "Smith Machine"],
-  "chest-supported-row": ["Machine", "Dumbbell"],
-  "pullover": ["Dumbbell", "Cable"],
-  "overhead-press": ["Barbell", "Dumbbell", "Smith Machine", "Machine"],
-  "front-raise": ["Dumbbell", "Cable", "Barbell"],
+  "incline-press": ["Dumbbell", "Barbell", "Smith Machine", "Machine", "Low Incline Dumbbell"],
+  "decline-press": ["Barbell", "Dumbbell", "Smith Machine", "Machine"],
+  "cable-fly": ["Mid", "High to Low", "Low to High", "Single Arm"],
+  "dumbbell-fly": ["Flat", "Incline"],
+  "bent-over-row": ["Barbell", "Dumbbell", "Smith Machine", "T-Bar"],
+  "lat-pulldown": ["Cable", "Machine", "Single Arm"],
+  "chest-supported-row": ["Machine", "Dumbbell", "T-Bar", "Barbell"],
+  "cable-row": ["Cable", "Machine", "Single Arm"],
+  "pullover": ["Dumbbell", "Cable", "Machine"],
+  "overhead-press": ["Barbell", "Dumbbell", "Smith Machine", "Machine", "Arnold"],
+  "front-raise": ["Dumbbell", "Cable", "Barbell", "Plate"],
   "lateral-raise": ["Cable", "Dumbbell", "Machine"],
   "upright-row": ["Cable", "Barbell", "Dumbbell", "Smith Machine"],
   "reverse-fly": ["Cable", "Dumbbell", "Machine"],
   "preacher-curl": ["EZ Bar", "Dumbbell", "Machine", "Cable"],
+  "cable-curl": ["Cable", "Barbell", "EZ Bar", "Dumbbell"],
   "hammer-curl": ["Dumbbell", "Cable"],
+  "incline-curl": ["Dumbbell", "Cable"],
   "eugene-curl": ["Cable", "Dumbbell"],
   "reverse-eugene-curl": ["Cable", "Dumbbell"],
   "overhead-extension": ["Cable", "Dumbbell", "EZ Bar"],
   "skull-crusher": ["Dumbbell", "EZ Bar", "Barbell"],
   "close-grip-bench": ["Barbell", "Smith Machine"],
-  "squat": ["Back", "Front", "Hack", "Smith Machine"],
-  "lunge": ["Dumbbell", "Barbell", "Smith Machine"],
-  "romanian-deadlift": ["Barbell", "Dumbbell", "Smith Machine"],
+  "squat": ["Back", "Front", "Hack", "Smith Machine", "Goblet", "Pendulum", "Belt"],
+  "leg-press": ["45° Sled", "Horizontal", "Single Leg"],
+  "lunge": ["Dumbbell", "Barbell", "Smith Machine", "Walking"],
+  "romanian-deadlift": ["Barbell", "Dumbbell", "Smith Machine", "Single Leg"],
+  "leg-curl": ["Lying", "Standing"],
   "good-morning": ["Barbell", "Smith Machine"],
   "hip-thrust": ["Barbell", "Smith Machine", "Machine", "Dumbbell"],
   "bulgarian-split-squat": ["Dumbbell", "Barbell", "Smith Machine"],
+  "cable-kickback": ["Cable", "Machine"],
   "reverse-lunge": ["Dumbbell", "Barbell", "Smith Machine"],
   "hip-abduction": ["Machine", "Cable"],
   "hip-adduction": ["Machine", "Cable"],
-  "standing-calf-raise": ["Machine", "Smith Machine", "Dumbbell"],
+  "standing-calf-raise": ["Machine", "Smith Machine", "Dumbbell", "Leg Press"],
   "tibialis-raise": ["Kettlebell", "Machine", "Bodyweight"],
   "reverse-curl": ["Barbell", "EZ Bar", "Dumbbell", "Cable"],
   "wrist-curl": ["Dumbbell", "Barbell"],
   "reverse-wrist-curl": ["Dumbbell", "Barbell"],
   "shrug": ["Dumbbell", "Barbell", "Smith Machine", "Machine", "Cable"],
-  "farmers-carry": ["Kettlebell", "Dumbbell", "Barbell"],
-  "deadlift": ["Barbell", "Dumbbell", "Smith Machine"],
+  "farmers-carry": ["Kettlebell", "Dumbbell", "Barbell", "Trap Bar"],
+  "cable-crunch": ["Cable", "Machine"],
+  "wood-chop": ["High to Low", "Low to High"],
+  "deadlift": ["Barbell", "Dumbbell", "Smith Machine", "Trap Bar", "Sumo"],
+};
+
+/* ---------------------------------------------------------------
+   FULL NAMES OF THE VARIATIONS (version 2.11)
+
+   A programme says "Incline Dumbbell Press", not "Incline Press" with
+   a small "Dumbbell" note. VARIANT_NAMES[id][method] is the full name.
+   A method with no entry here shows as "<method> <exercise name>".
+   The method strings are stored with each session: do not rename them.
+--------------------------------------------------------------- */
+export const VARIANT_NAMES = {
+  "bench-press": { Barbell: "Barbell Bench Press", Dumbbell: "Dumbbell Bench Press", "Smith Machine": "Smith Machine Bench Press", Machine: "Machine Chest Press" },
+  "incline-press": { Dumbbell: "Incline Dumbbell Press", Barbell: "Incline Barbell Bench Press", "Smith Machine": "Incline Smith Machine Press", Machine: "Incline Machine Press", "Low Incline Dumbbell": "Low Incline Dumbbell Press" },
+  "decline-press": { Barbell: "Decline Barbell Bench Press", Dumbbell: "Decline Dumbbell Press", "Smith Machine": "Decline Smith Machine Press", Machine: "Decline Machine Press" },
+  "cable-fly": { Mid: "Cable Fly", "High to Low": "High-to-Low Cable Fly", "Low to High": "Low-to-High Cable Fly", "Single Arm": "Single-Arm Cable Fly" },
+  "dumbbell-fly": { Flat: "Dumbbell Fly", Incline: "Incline Dumbbell Fly" },
+  "dips": { Bodyweight: "Dips", Assisted: "Assisted Dips", Weighted: "Weighted Dips" },
+  "push-up": { Bodyweight: "Push-Up", Assisted: "Incline Push-Up", Weighted: "Weighted Push-Up" },
+  "pull-ups": { Bodyweight: "Pull-Up", Assisted: "Assisted Pull-Up", Weighted: "Weighted Pull-Up" },
+  "chin-up": { Bodyweight: "Chin-Up", Assisted: "Assisted Chin-Up", Weighted: "Weighted Chin-Up" },
+  "bent-over-row": { Barbell: "Barbell Row", Dumbbell: "Two-Arm Dumbbell Row", "Smith Machine": "Smith Machine Row", "T-Bar": "T-Bar Row" },
+  "lat-pulldown": { Cable: "Lat Pulldown", Machine: "Machine Lat Pulldown", "Single Arm": "Single-Arm Lat Pulldown" },
+  "chest-supported-row": { Machine: "Machine Chest-Supported Row", Dumbbell: "Chest-Supported Dumbbell Row", "T-Bar": "Chest-Supported T-Bar Row", Barbell: "Seal Row" },
+  "cable-row": { Cable: "Seated Cable Row", Machine: "Seated Machine Row", "Single Arm": "Single-Arm Cable Row" },
+  "pullover": { Dumbbell: "Dumbbell Pullover", Cable: "Cable Pullover", Machine: "Machine Pullover" },
+  "overhead-press": { Barbell: "Barbell Overhead Press", Dumbbell: "Dumbbell Shoulder Press", "Smith Machine": "Smith Machine Shoulder Press", Machine: "Machine Shoulder Press", Arnold: "Arnold Press" },
+  "front-raise": { Dumbbell: "Dumbbell Front Raise", Cable: "Cable Front Raise", Barbell: "Barbell Front Raise", Plate: "Plate Front Raise" },
+  "lateral-raise": { Cable: "Cable Lateral Raise", Dumbbell: "Dumbbell Lateral Raise", Machine: "Machine Lateral Raise" },
+  "upright-row": { Cable: "Cable Upright Row", Barbell: "Barbell Upright Row", Dumbbell: "Dumbbell Upright Row", "Smith Machine": "Smith Machine Upright Row" },
+  "reverse-fly": { Cable: "Cable Reverse Fly", Dumbbell: "Bent-Over Dumbbell Reverse Fly", Machine: "Reverse Pec Deck" },
+  "preacher-curl": { "EZ Bar": "EZ-Bar Preacher Curl", Dumbbell: "Dumbbell Preacher Curl", Machine: "Machine Preacher Curl", Cable: "Cable Preacher Curl" },
+  "cable-curl": { Cable: "Cable Curl", Barbell: "Barbell Curl", "EZ Bar": "EZ-Bar Curl", Dumbbell: "Dumbbell Curl" },
+  "hammer-curl": { Dumbbell: "Dumbbell Hammer Curl", Cable: "Rope Hammer Curl" },
+  "incline-curl": { Dumbbell: "Incline Dumbbell Curl", Cable: "Bayesian Cable Curl" },
+  "eugene-curl": { Cable: "Cable Eugene Curl", Dumbbell: "Dumbbell Eugene Curl" },
+  "reverse-eugene-curl": { Cable: "Cable Reverse Eugene Curl", Dumbbell: "Dumbbell Reverse Eugene Curl" },
+  "overhead-extension": { Cable: "Overhead Cable Triceps Extension", Dumbbell: "Overhead Dumbbell Triceps Extension", "EZ Bar": "Overhead EZ-Bar Triceps Extension" },
+  "skull-crusher": { Dumbbell: "Dumbbell Skull Crusher", "EZ Bar": "EZ-Bar Skull Crusher", Barbell: "Barbell Skull Crusher" },
+  "close-grip-bench": { Barbell: "Close-Grip Bench Press", "Smith Machine": "Smith Machine Close-Grip Bench Press" },
+  "squat": { Back: "Back Squat", Front: "Front Squat", Hack: "Hack Squat", "Smith Machine": "Smith Machine Squat", Goblet: "Goblet Squat", Pendulum: "Pendulum Squat", Belt: "Belt Squat" },
+  "leg-press": { "45° Sled": "Leg Press", Horizontal: "Seated Leg Press", "Single Leg": "Single-Leg Press" },
+  "lunge": { Dumbbell: "Dumbbell Lunge", Barbell: "Barbell Lunge", "Smith Machine": "Smith Machine Lunge", Walking: "Walking Lunge" },
+  "romanian-deadlift": { Barbell: "Barbell Romanian Deadlift", Dumbbell: "Dumbbell Romanian Deadlift", "Smith Machine": "Smith Machine Romanian Deadlift", "Single Leg": "Single-Leg Romanian Deadlift" },
+  "leg-curl": { Lying: "Lying Leg Curl", Standing: "Standing Leg Curl" },
+  "good-morning": { Barbell: "Barbell Good Morning", "Smith Machine": "Smith Machine Good Morning" },
+  "hip-thrust": { Barbell: "Barbell Hip Thrust", "Smith Machine": "Smith Machine Hip Thrust", Machine: "Machine Hip Thrust", Dumbbell: "Dumbbell Hip Thrust" },
+  "bulgarian-split-squat": { Dumbbell: "Dumbbell Bulgarian Split Squat", Barbell: "Barbell Bulgarian Split Squat", "Smith Machine": "Smith Machine Bulgarian Split Squat" },
+  "cable-kickback": { Cable: "Cable Kickback", Machine: "Machine Glute Kickback" },
+  "reverse-lunge": { Dumbbell: "Dumbbell Reverse Lunge", Barbell: "Barbell Reverse Lunge", "Smith Machine": "Smith Machine Reverse Lunge" },
+  "hip-abduction": { Machine: "Hip Abduction Machine", Cable: "Cable Hip Abduction" },
+  "hip-adduction": { Machine: "Hip Adduction Machine", Cable: "Cable Hip Adduction" },
+  "standing-calf-raise": { Machine: "Standing Calf Raise", "Smith Machine": "Smith Machine Calf Raise", Dumbbell: "Dumbbell Calf Raise", "Leg Press": "Leg Press Calf Raise" },
+  "tibialis-raise": { Kettlebell: "Kettlebell Tibialis Raise", Machine: "Machine Tibialis Raise", Bodyweight: "Tibialis Raise" },
+  "reverse-curl": { Barbell: "Barbell Reverse Curl", "EZ Bar": "EZ-Bar Reverse Curl", Dumbbell: "Dumbbell Reverse Curl", Cable: "Cable Reverse Curl" },
+  "wrist-curl": { Dumbbell: "Dumbbell Wrist Curl", Barbell: "Barbell Wrist Curl" },
+  "reverse-wrist-curl": { Dumbbell: "Dumbbell Reverse Wrist Curl", Barbell: "Barbell Reverse Wrist Curl" },
+  "shrug": { Dumbbell: "Dumbbell Shrug", Barbell: "Barbell Shrug", "Smith Machine": "Smith Machine Shrug", Machine: "Machine Shrug", Cable: "Cable Shrug" },
+  "farmers-carry": { Kettlebell: "Kettlebell Farmer's Carry", Dumbbell: "Dumbbell Farmer's Carry", Barbell: "Barbell Farmer's Carry", "Trap Bar": "Trap Bar Farmer's Carry" },
+  "cable-crunch": { Cable: "Cable Crunch", Machine: "Machine Crunch" },
+  "wood-chop": { "High to Low": "Cable Woodchop", "Low to High": "Low-to-High Cable Woodchop" },
+  "deadlift": { Barbell: "Barbell Deadlift", Dumbbell: "Dumbbell Deadlift", "Smith Machine": "Smith Machine Deadlift", "Trap Bar": "Trap Bar Deadlift", Sumo: "Sumo Deadlift" },
+  "nordic-curl": { Bodyweight: "Nordic Curl", Assisted: "Band-Assisted Nordic Curl", Weighted: "Weighted Nordic Curl" },
+  "back-extension": { Bodyweight: "Back Extension", Weighted: "Weighted Back Extension" },
+};
+
+/* What each method puts the load on (version 2.11). "cable" and "machine"
+   control the cable grip and the machine brand fields. "free" means
+   neither. A method that is not listed keeps the rules below
+   (ALWAYS_CABLE_IDS, ALWAYS_MACHINE_IDS, MACHINE_METHODS). */
+export const METHOD_KIND = {
+  Barbell: "free",
+  Dumbbell: "free",
+  "EZ Bar": "free",
+  Kettlebell: "free",
+  Plate: "free",
+  "Trap Bar": "free",
+  "T-Bar": "free",
+  Sumo: "free",
+  Arnold: "free",
+  Goblet: "free",
+  Walking: "free",
+  "Low Incline Dumbbell": "free",
+  Back: "free",
+  Front: "free",
+  Cable: "cable",
+  "Smith Machine": "machine",
+  Machine: "machine",
+  Hack: "machine",
+  Pendulum: "machine",
+  Belt: "machine",
+  "Leg Press": "machine",
+  "45° Sled": "machine",
+  Horizontal: "machine",
+};
+/* Some methods mean a different thing on a different exercise. */
+export const METHOD_KIND_BY_ID = {
+  "lat-pulldown": { "Single Arm": "cable" },
+  "cable-row": { "Single Arm": "cable" },
+  "cable-fly": { Mid: "cable", "High to Low": "cable", "Low to High": "cable", "Single Arm": "cable" },
+  "wood-chop": { "High to Low": "cable", "Low to High": "cable" },
+  "leg-press": { "Single Leg": "machine" },
+  "romanian-deadlift": { "Single Leg": "free" },
+  "leg-curl": { Lying: "machine", Standing: "machine" },
+  "dumbbell-fly": { Flat: "free", Incline: "free" },
+  "chest-supported-row": { "T-Bar": "machine" },
+  "push-up": { Assisted: "free" },
+  "nordic-curl": { Assisted: "free" },
+  "seated-dips": { Bodyweight: "free", Weighted: "free" },
 };
 
 // Implements that put the load on a machine rather than a free weight.
@@ -352,7 +502,6 @@ export const ALWAYS_MACHINE_IDS = new Set([
   "leg-curl",
   "seated-leg-curl",
   "seated-calf-raise",
-  "seated-dips",
   "hack-dips",
 ]);
 
@@ -410,7 +559,7 @@ Object.entries(EXERCISES).forEach(([m, list]) => list.forEach((e) => {
 export const HEAVY_EXERCISE_IDS = new Set([
   // Named as most fatiguing in the priority table below.
   "squat", "romanian-deadlift", "leg-press",
-  "pull-ups", "bent-over-row", "deadlift",
+  "pull-ups", "chin-up", "bent-over-row", "deadlift",
   "dips",
   // Not in the table, so judged here on the same basis. Note the table's
   // verdict on the bench press stands: flat and incline pressing are ranked
@@ -453,3 +602,8 @@ Object.keys(EXERCISES).forEach((m) => {
     .sort((a, b) => exerciseDemand(b.e) - exerciseDemand(a.e) || a.i - b.i)
     .map((x) => x.e);
 });
+
+// The shipped ranking of each muscle, after the sort above and before any
+// stored order is applied. "Restore the stock database" (version 2.11)
+// puts this order back.
+export const SHIPPED_ORDER = Object.fromEntries(Object.entries(EXERCISES).map(([m, list]) => [m, list.map((e) => e.id)]));

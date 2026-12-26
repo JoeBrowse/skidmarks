@@ -7,6 +7,7 @@ import { makeProgrammeDays } from "../lib/programmes.js";
 import { safeGet, safeSet } from "../lib/storage.js";
 import { hexToRgba, COLORS } from "../theme.js";
 import { ExerciseSearchPicker } from "../components/ExercisePicker.jsx";
+import { ProgrammeExerciseInfo } from "../components/ProgrammeExerciseEditor.jsx";
 import { NewExerciseForm } from "../components/NewExerciseForm.jsx";
 import { TopBar } from "../components/TopBar.jsx";
 import { WizardSteps } from "../components/WizardSteps.jsx";
@@ -39,12 +40,16 @@ export function ProgrammeBuilderScreen({ onBack, onCreate, onGuided }) {
   }
   // Appended rather than sorted in: the arrows below make the order yours,
   // and a type sort would keep undoing it.
-  function addExercise(dayIdx, ex, muscle) {
+  function addExercise(dayIdx, ex, muscle, way) {
     setDays((prev) => prev.map((d, idx) => {
       if (idx !== dayIdx) return d;
       if (d.exercises.some((e) => e.id === ex.id)) return d;
-      return { ...d, exercises: [...d.exercises, { id: ex.id, name: ex.name, muscle, type: ex.type }] };
+      return { ...d, exercises: [...d.exercises, { id: ex.id, name: ex.name, muscle, type: ex.type, ...(way ? { method: way } : {}) }] };
     }));
+  }
+  // Version 2.11: change the way, the sets or the rep range of one exercise.
+  function patchExercise(dayIdx, exId, patch) {
+    setDays((prev) => prev.map((d, idx) => (idx !== dayIdx ? d : { ...d, exercises: d.exercises.map((e) => (e.id === exId ? { ...e, ...patch } : e)) })));
   }
   function moveExercise(dayIdx, index, direction) {
     setDays((prev) => prev.map((d, idx) => {
@@ -189,10 +194,7 @@ export function ProgrammeBuilderScreen({ onBack, onCreate, onGuided }) {
                               <ChevronDown size={13} />
                             </button>
                           </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ color: COLORS.text, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ex.name}</div>
-                            <div style={{ color: COLORS.textDim, fontSize: 11 }}>{ex.muscle}</div>
-                          </div>
+                          <ProgrammeExerciseInfo ex={ex} onPatch={(patch) => patchExercise(di, ex.id, patch)} />
                           <button onClick={() => removeExercise(di, ex.id)} title={`Remove ${ex.name}`} style={{ color: COLORS.textDim, flexShrink: 0 }}><X size={15} /></button>
                         </div>
                       ))}
@@ -234,7 +236,7 @@ export function ProgrammeBuilderScreen({ onBack, onCreate, onGuided }) {
                               surface={COLORS.surface}
                               maxHeight={320}
                               excludeIds={new Set(day.exercises.map((e) => e.id))}
-                              onAdd={(ex, m) => addExercise(di, ex, m)}
+                              onAdd={(ex, m, way) => addExercise(di, ex, m, way)}
                             />
                           )}
                         </div>

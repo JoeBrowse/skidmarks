@@ -2,18 +2,52 @@ import { useState } from "react";
 import { ChevronRight, Plus, ChevronDown } from "lucide-react";
 import { EXERCISES } from "../data/exercises.js";
 import { visibleExercises } from "../lib/exerciseLibrary.js";
-import { exerciseMatchesQuery } from "../lib/exercises.js";
-import { COLORS } from "../theme.js";
+import { exerciseMatchesQuery, matchingMethods, methodsFor, variantName } from "../lib/exercises.js";
+import { COLORS, hexToRgba } from "../theme.js";
 
-// A single row in an "add exercise" list — renders as a plain add button
-// for a standalone exercise, or as a "N versions" row for a variant family
-// that opens the tile sheet above when tapped.
-function ExercisePickerRow({ exercise, onAdd, addIcon, buttonStyle }) {
+// A single row in an "add exercise" list. An exercise with one way to do
+// it adds at once. An exercise with methods (version 2.11) opens bubbles
+// with the full name of each method, for example "Incline Dumbbell Press".
+// A tap on a bubble adds that method.
+function ExercisePickerRow({ exercise, onAdd, addIcon, buttonStyle, query }) {
+  const methods = methodsFor(exercise.id);
+  const matched = matchingMethods(exercise, query);
+  const [open, setOpen] = useState(false);
+  const show = open || (query && matched.length > 0 && matched.length < methods.length);
+  if (methods.length < 2) {
+    return (
+      <button data-testid={`pick-${exercise.id}`} onClick={() => onAdd(exercise, null)} style={buttonStyle}>
+        <span style={{ color: COLORS.text, fontSize: 13 }}>{exercise.name}</span>
+        {addIcon}
+      </button>
+    );
+  }
   return (
-    <button onClick={() => onAdd(exercise)} style={buttonStyle}>
-      <span style={{ color: COLORS.text, fontSize: 13 }}>{exercise.name}</span>
-      {addIcon}
-    </button>
+    <div>
+      <button data-testid={`pick-${exercise.id}`} aria-expanded={!!show} onClick={() => setOpen(!show)} style={buttonStyle}>
+        <span style={{ color: COLORS.text, fontSize: 13 }}>{exercise.name}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim, fontSize: 11 }}>
+          {methods.length} ways {show ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        </span>
+      </button>
+      {show && (
+        <div data-testid={`pick-${exercise.id}-ways`} style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px 2px 4px" }}>
+          {methods.map((m) => {
+            const hit = query && matched.includes(m);
+            return (
+              <button
+                key={m}
+                data-testid={`pick-${exercise.id}-way`}
+                onClick={() => onAdd(exercise, m)}
+                style={{ minHeight: 40, padding: "6px 12px", borderRadius: 999, border: `1px solid ${hit ? COLORS.accent : COLORS.line}`, background: hit ? hexToRgba(COLORS.accent, 0.14) : COLORS.surface, color: COLORS.text, fontSize: 12.5, textAlign: "left" }}
+              >
+                {variantName(exercise, m)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -106,8 +140,9 @@ export function ExerciseSearchPicker({ excludeIds, onAdd, surface, autoFocus, ma
                     key={ex.id}
                     exercise={ex}
                     buttonStyle={rowStyle}
+                    query={q}
                     addIcon={<Plus size={14} color={COLORS.accent} />}
-                    onAdd={(picked) => onAdd(picked, muscle)}
+                    onAdd={(picked, method) => onAdd(picked, muscle, method)}
                   />
                 ))}
               </MuscleAccordion>

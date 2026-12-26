@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ChevronRight, Plus, RotateCcw, Trash2, Pencil, ChevronUp, ChevronDown } from "lucide-react";
 import { EXERCISES } from "../data/exercises.js";
-import { registerCustomExercise, HIDDEN_EXERCISE_IDS, setExerciseHidden, visibleExercises, markMuscleManuallyOrdered, saveMuscleOrder, editableForm, saveExerciseEdit, revertExerciseEdit, isEdited, deleteCustomExercise } from "../lib/exerciseLibrary.js";
-import { exerciseMatchesQuery } from "../lib/exercises.js";
+import { registerCustomExercise, HIDDEN_EXERCISE_IDS, setExerciseHidden, visibleExercises, markMuscleManuallyOrdered, saveMuscleOrder, editableForm, saveExerciseEdit, revertExerciseEdit, isEdited, deleteCustomExercise, addedExercises, stockDifferences, restoreStockDatabase } from "../lib/exerciseLibrary.js";
+import { exerciseMatchesQuery, methodsFor } from "../lib/exercises.js";
 import { safeGet, safeSet } from "../lib/storage.js";
 import { COLORS } from "../theme.js";
 import { NewExerciseForm } from "../components/NewExerciseForm.jsx";
@@ -54,6 +54,8 @@ export function ExerciseDatabaseScreen({ onBack }) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [, forceRefresh] = useState(0);
+  const [restoreArmed, setRestoreArmed] = useState(false);
+  const [restoreDone, setRestoreDone] = useState(null);
   const refresh = () => forceRefresh((n) => n + 1);
 
   const muscles = Object.keys(EXERCISES).filter((m) => m !== "Mobility");
@@ -85,6 +87,19 @@ export function ExerciseDatabaseScreen({ onBack }) {
   }
   async function restore(ex) {
     await setExerciseHidden(ex.id, false);
+    refresh();
+  }
+
+  // Version 2.11: put the stock database back, and keep the added exercises.
+  async function handleRestore() {
+    if (!restoreArmed) {
+      setRestoreArmed(true);
+      return;
+    }
+    const before = stockDifferences();
+    await restoreStockDatabase();
+    setRestoreArmed(false);
+    setRestoreDone(before);
     refresh();
   }
 
@@ -179,6 +194,52 @@ export function ExerciseDatabaseScreen({ onBack }) {
           </div>
         )}
 
+        {!results && (() => {
+          const added = addedExercises();
+          const diff = stockDifferences();
+          const changes = diff.edited.length + diff.removed.length + diff.reordered.length;
+          return (
+            <div style={{ padding: "0 20px 14px" }}>
+              <div style={{ color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1.2, textTransform: "uppercase", margin: "4px 2px 6px" }}>
+                Added exercises ({added.length})
+              </div>
+              <div data-testid="added-exercises" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {added.length === 0 && (
+                  <div style={{ color: COLORS.textDim, fontSize: 12.5, padding: "2px 2px 4px" }}>You did not add exercises yet. Open a body part and tap "Add Exercise".</div>
+                )}
+                {added.map((e) => (
+                  <button key={e.id} data-testid="added-exercise" onClick={() => { setMuscle(e.muscle); setShowRemoved(false); }} style={{ ...rowStyle, textAlign: "left" }}>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", color: COLORS.text, fontSize: 13.5 }}>{e.name}</span>
+                      <span style={{ display: "block", color: COLORS.textDim, fontSize: 11.5 }}>{e.muscle}</span>
+                    </span>
+                    <ChevronRight size={15} color={COLORS.accent} />
+                  </button>
+                ))}
+              </div>
+              <div style={{ marginTop: 12, background: COLORS.surface, border: `1px solid ${restoreArmed ? COLORS.bad : COLORS.line}`, borderRadius: 12, padding: 12 }}>
+                <div style={{ color: COLORS.text, fontSize: 13, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", letterSpacing: 0.5 }}>Restore the stock database</div>
+                <div style={{ color: COLORS.textDim, fontSize: 12, lineHeight: 1.45, margin: "4px 0 10px" }}>
+                  {changes === 0
+                    ? "Your database is the same as the stock database. Your added exercises stay."
+                    : `This puts back the stock names, muscles and order. It undoes ${diff.edited.length} edited, ${diff.removed.length} removed and ${diff.reordered.length} reordered body parts. Your added exercises and all your logged sets stay.`}
+                </div>
+                <button data-testid="restore-stock" disabled={changes === 0} onClick={handleRestore} style={{ width: "100%", minHeight: 44, borderRadius: 10, border: `1px solid ${restoreArmed ? COLORS.bad : COLORS.line}`, background: restoreArmed ? COLORS.bad : COLORS.surfaceRaised, color: restoreArmed ? COLORS.onAccent : changes === 0 ? COLORS.textDim : COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 13, textTransform: "uppercase", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, opacity: changes === 0 ? 0.6 : 1 }}>
+                  <RotateCcw size={14} /> {restoreArmed ? "Tap again to restore" : "Restore"}
+                </button>
+                {restoreArmed && (
+                  <button onClick={() => setRestoreArmed(false)} style={{ width: "100%", minHeight: 40, color: COLORS.textDim, fontSize: 12 }}>Cancel</button>
+                )}
+                {restoreDone && (
+                  <div data-testid="restore-done" style={{ color: COLORS.ok, fontSize: 12, marginTop: 8 }}>
+                    Done. The stock database is back. Your {added.length} added exercise{added.length === 1 ? "" : "s"} stayed.
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 8, ...(results ? { display: "none" } : {}) }}>
           {muscles.map((m, mi) => {
             const visible = visibleExercises(m).length;
@@ -249,7 +310,12 @@ export function ExerciseDatabaseScreen({ onBack }) {
             <div key={ex.id} style={{ ...rowStyle, opacity: removed ? 0.5 : 1 }}>
               <span style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
                 <span style={{ color: COLORS.textDim, fontSize: 11, fontFamily: "'JetBrains Mono', monospace", flexShrink: 0 }}>{i + 1}</span>
-                <span style={{ color: COLORS.text, fontSize: 13, minWidth: 0 }}>{ex.name}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", color: COLORS.text, fontSize: 13 }}>{ex.name}</span>
+                  {methodsFor(ex.id).length > 1 && (
+                    <span style={{ display: "block", color: COLORS.textDim, fontSize: 11 }}>{methodsFor(ex.id).join(" · ")}</span>
+                  )}
+                </span>
                 {(ex.custom || edited) && (
                   <span style={{ color: COLORS.textDim, fontSize: 9.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", flexShrink: 0 }}>
                     {ex.custom ? "Yours" : "Edited"}

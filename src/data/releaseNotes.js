@@ -23,6 +23,19 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.0",
+    released: "2026-12-26",
+    headline: "Lift: one exercise, many ways.",
+    items: [
+      { title: "Ways to do an exercise", body: "An exercise with more than one way (for example barbell, dumbbell or machine) has bubbles. Tap one to add that way. The name shows the full way, for example \"Incline Dumbbell Press\"." },
+      { title: "Machine busy? Change the way", body: "In a workout, the bubbles under the name change the way at once. \"Last time\" then shows what you did that way." },
+      { title: "Database review", body: "Every exercise was checked. There are more ways (for example T-Bar Row, Goblet Squat, Trap Bar Deadlift), 3 new exercises (Decline Press, Dumbbell Fly, Chin-Up), clearer names and corrected secondary muscles." },
+      { title: "Added exercises and Restore", body: "The Exercise Database shows the exercises that you added. \"Restore\" puts back the stock names, muscles and order. Your added exercises and your logged sets stay." },
+      { title: "Rep ranges", body: "Set a target rep range for an exercise in a programme, or in a free workout. The workout shows the range, what you did last time, and if you can add weight." },
+      { title: "One warm-up set", body: "With warm-ups on, an exercise without a full warm-up now suggests one set at 50% of your working weight." },
+    ],
+  },
+  {
     version: "2.10.0",
     released: "2026-12-26",
     headline: "Two tabs: Home and Lift.",
