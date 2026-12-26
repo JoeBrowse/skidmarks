@@ -23,6 +23,15 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.3",
+    released: "2026-12-26",
+    headline: "Stats and the cardio log are on Home.",
+    items: [
+      { title: "Stats on Home", body: "Personal info, sets this week, week streak, 1RM goals and the progress charts moved from Lift to Home." },
+      { title: "Cardio log on Home", body: "\"Cardio & activity\" moved from Lift to Home. The Exercise Database stays in Lift." },
+    ],
+  },
+  {
     version: "2.11.2",
     released: "2026-12-26",
     headline: "Log a run: number boxes, no sliders.",

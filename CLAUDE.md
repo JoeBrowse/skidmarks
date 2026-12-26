@@ -2,7 +2,7 @@
 
 ## What this is
 
-**Skid Marks** is a free running coach and gym tracker in one Android app (React 18 + Vite, wrapped with Capacitor 8). It has two tabs (version 2.10): **Home** (mode id `plan`: log a run or a lift, the body map, this week, the optional running guide) and **Lift** (the gym tracker). The old Run mode opens Home. All features are free. No ads, no accounts, no data sales. Data stays on the phone. Licence: GPL-3.0-or-later.
+**Skid Marks** is a free running coach and gym tracker in one Android app (React 18 + Vite, wrapped with Capacitor 8). It has two tabs (version 2.10): **Home** (mode id `plan`: log a run or a lift, the body map, this week, stats, the cardio log, the optional running guide) and **Lift** (the gym tracker). The old Run mode opens Home. All features are free. No ads, no accounts, no data sales. Data stays on the phone. Licence: GPL-3.0-or-later.
 
 - Package ID: `com.skidmarks.app`. App version: see `package.json`.
 - The decisions for V1 are in `docs/v1-spec.md`, and for 2.1 in `docs/v1.1-spec.md` (first open, hybrid week, setups; section 7: the simpler 2.4 Plan and Run, with Run in beta; section 13: 2.9, log first, days per week, the optional guide; section 14: 2.10, two tabs, one rule for logged runs, Health Connect; section 15: 2.11, exercise ways, Restore, rep ranges). Read them before you change behaviour. The rules for running and lifting together come from `docs/research/concurrent-training.md`.

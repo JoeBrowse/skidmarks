@@ -9,6 +9,8 @@ import { st, oswald, Card, Label, Btn, Chip, Row, WorkoutShape, StepsList, Notic
 import { targetMinutesNote } from "./planText.js";
 import { BETA_ISSUES_URL } from "../runui/RunHome.jsx";
 import { readinessGroups, readyMessage } from "./coach.js";
+import { StatsPanel } from "../components/StatsPanel.jsx";
+import { ActivityPanel } from "../components/ActivityPanel.jsx";
 import { QuickRunLog, BodyCard, WeekCard, useRecoveryMap } from "./QuickLog.jsx";
 
 /* ---------------------------------------------------------------
@@ -249,6 +251,11 @@ function CoachHome({ data, nav, refresh }) {
       <NiggleFollowUp data={data} nav={nav} />
       {hasWeek && <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} />}
       {showMap && <BodyCard dates={dates} nav={nav} />}
+      {/* Version 2.11.3: the stats and the cardio log moved here from the Lift home. */}
+      {lifts && <StatsPanel settings={nav.settings} reloadKey={reload} open={(id) => nav.openLiftScreen(id)} />}
+      <div data-testid="home-cardio" style={{ marginBottom: 8 }}>
+        <ActivityPanel onChanged={() => { setTick((n) => n + 1); refresh && refresh(); }} />
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 16px", margin: "4px 0 10px" }}>
         <button data-testid="link-your-week" onClick={() => nav.go("plan:your-week", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
           Your week
