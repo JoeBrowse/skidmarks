@@ -22,6 +22,9 @@ export function ProgrammeBuilderScreen({ onBack, onCreate, onGuided }) {
   const [addTo, setAddTo] = useState(null); // day index being added to
   const [addPanel, setAddPanel] = useState("db"); // "db" | "new"
   const [, forceRefresh] = useState(0);
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const presets = PROGRAMME_PRESETS.filter((p) => p.key !== "custom");
+  const customPreset = PROGRAMME_PRESETS.find((p) => p.key === "custom");
 
   function choosePreset(preset) {
     setPresetKey(preset.key);
@@ -111,34 +114,71 @@ export function ProgrammeBuilderScreen({ onBack, onCreate, onGuided }) {
       <div style={{ padding: "0 20px" }}>
         {step === 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ color: COLORS.textDim, fontSize: 13, marginBottom: 2 }}>Select a split for your programme. You can change all of it in the next step.</div>
+            <div style={{ color: COLORS.textDim, fontSize: 13, marginBottom: 2 }}>How do you want to make your programme?</div>
+            {/* Version 2.11.1: three ways in, with the same look. Guided is
+                in beta and is not recommended over the others. */}
             <button
+              data-testid="programme-guided"
               onClick={onGuided}
-              style={{ textAlign: "left", background: hexToRgba(COLORS.accent, 0.1), border: `1.5px solid ${COLORS.accent}`, borderRadius: 14, padding: 14 }}
+              style={{ textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 14 }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 7, color: COLORS.accent, fontFamily: "'Oswald', sans-serif", fontSize: 15.5, textTransform: "uppercase" }}>
-                  <Sparkles size={16} /> Guided
+                <span style={{ display: "flex", alignItems: "center", gap: 7, color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 15.5, textTransform: "uppercase" }}>
+                  <Sparkles size={16} color={COLORS.textDim} /> Guided
                 </span>
-                <span style={{ color: COLORS.accent, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", border: `1px solid ${COLORS.accent}`, borderRadius: 999, padding: "2px 7px" }}>
-                  Recommended
+                <span data-testid="programme-guided-beta" style={{ color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", border: `1px solid ${COLORS.line}`, borderRadius: 999, padding: "2px 7px" }}>
+                  Beta
                 </span>
               </div>
-              <div style={{ color: COLORS.text, fontSize: 12, marginTop: 3 }}>Answer some short questions. The app then builds a split for you. You can accept it or change it.</div>
+              <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 3 }}>Answer some short questions. The app then builds a split for you. You can accept it or change it.</div>
             </button>
-            {PROGRAMME_PRESETS.map((p) => (
+
+            <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, overflow: "hidden" }}>
               <button
-                key={p.key}
-                onClick={() => choosePreset(p)}
-                style={{ textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 14 }}
+                data-testid="programme-preset"
+                aria-expanded={presetsOpen}
+                onClick={() => setPresetsOpen((v) => !v)}
+                style={{ width: "100%", textAlign: "left", background: "transparent", border: "none", padding: 14 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 15.5, textTransform: "uppercase" }}>{p.name}</span>
-                  {p.days.length > 0 && <span style={{ color: COLORS.textDim, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}>{p.days.length} days</span>}
+                  <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 15.5, textTransform: "uppercase" }}>Preset</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}>
+                    {presets.length} splits
+                    {presetsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </span>
                 </div>
-                <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 3 }}>{p.blurb}</div>
+                <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 3 }}>Select a ready-made split. You can change all of it in the next step.</div>
               </button>
-            ))}
+              {presetsOpen && (
+                <div data-testid="programme-preset-list" style={{ display: "flex", flexDirection: "column", gap: 8, padding: "0 10px 10px" }}>
+                  {presets.map((p) => (
+                    <button
+                      key={p.key}
+                      data-testid={`programme-preset-${p.key}`}
+                      onClick={() => choosePreset(p)}
+                      style={{ textAlign: "left", background: COLORS.surfaceRaised, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: 12 }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 14.5, textTransform: "uppercase" }}>{p.name}</span>
+                        <span style={{ color: COLORS.textDim, fontSize: 11, fontFamily: "'JetBrains Mono', monospace", flexShrink: 0 }}>{p.days.length} day{p.days.length === 1 ? "" : "s"}</span>
+                      </div>
+                      <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 3 }}>{p.blurb}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {customPreset && (
+              <button
+                data-testid="programme-custom"
+                onClick={() => choosePreset(customPreset)}
+                style={{ textAlign: "left", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 14 }}
+              >
+                <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 15.5, textTransform: "uppercase" }}>Custom</span>
+                <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 3 }}>{customPreset.blurb}</div>
+              </button>
+            )}
           </div>
         )}
 

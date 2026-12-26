@@ -114,3 +114,26 @@ test('one warm-up set at 50% of the working weight', () => {
   assert.deepEqual(feelerSet(12.5, 'isolation'), { weight: '6.5', reps: 10 });
   assert.equal(feelerSet(null, 'compound').placeholder, true);
 });
+
+test('2.11.1: the day of a logged run', async () => {
+  const { dayIso, initialDay, DAY_CHOICES } = await import('../src/plan/quickLog.js');
+  const today = '2026-12-26';
+  assert.deepEqual(DAY_CHOICES.map((d) => d.label), ['Today', 'Yesterday', 'Choose date']);
+  assert.deepEqual(dayIso(initialDay(today), today), { iso: today });
+  assert.deepEqual(dayIso({ day: 'yesterday' }, today), { iso: '2026-12-25' });
+  assert.deepEqual(dayIso({ day: 'pick', pickIso: '2026-11-03' }, today), { iso: '2026-11-03' });
+  assert.equal(initialDay(today).pickIso, '2026-12-24');
+  assert.ok(dayIso({ day: 'pick', pickIso: '2026-12-27' }, today).error);
+  assert.ok(dayIso({ day: 'pick', pickIso: '' }, today).error);
+  assert.deepEqual(dayIso({ day: 'yesterday' }, '2027-01-01'), { iso: '2026-12-31' });
+});
+
+test('2.11.1: the new programme screen has Guided (beta), Preset and Custom', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/screens/ProgrammeBuilderScreen.jsx', import.meta.url), 'utf8');
+  const step0 = src.slice(src.indexOf('{step === 0 && ('), src.indexOf('{step === 1 && ('));
+  assert.ok(step0.includes('programme-guided-beta') && step0.includes('Beta'));
+  assert.ok(!step0.includes('Recommended'));
+  assert.ok(!step0.includes('COLORS.accent'), 'Guided is not outlined in the accent colour');
+  assert.ok(step0.includes('programme-preset-list') && step0.includes('programme-custom'));
+});

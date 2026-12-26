@@ -23,6 +23,15 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.1",
+    released: "2026-12-26",
+    headline: "Log a run on any day. Simpler new programme screen.",
+    items: [
+      { title: "Day of the run", body: "When you log a run, select Today, Yesterday or Choose date. The date cannot be in the future." },
+      { title: "New programme: three choices", body: "Guided (beta), Preset and Custom. Tap Preset to see all the ready-made splits." },
+    ],
+  },
+  {
     version: "2.11.0",
     released: "2026-12-26",
     headline: "Lift: one exercise, many ways.",
