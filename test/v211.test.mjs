@@ -172,3 +172,32 @@ test('2.11.3: stats and the cardio log are on Home, not on the Lift home', async
   assert.ok(!lift.includes('<ActivityPanel') && !lift.includes('Week Streak'));
   assert.ok(lift.includes('lift-exercise-db'));
 });
+
+test('2.11.4: guide bar runs, no body map on Home, light outline, full-width picker rows', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const { guideBarRuns } = await import('../src/plan/weekTally.js');
+  const day = (id, iso, km, min, done = false, type = 'easy') => ({ id, iso, type, title: 'Easy run', km, min, done, intensity: 'easy' });
+  const plan = {
+    startIso: '2026-12-21',
+    weeks: [
+      { n: 1, startIso: '2026-12-21', days: [day('a', '2026-12-22', 4, 28, true), { id: 'r', iso: '2026-12-23', type: 'rest' }, day('b', '2026-12-24', 5, 35), day('c', '2026-12-27', 7, 48, false, 'long')] },
+      { n: 2, startIso: '2026-12-28', days: [day('d', '2026-12-29', 5, 35)] },
+    ],
+  };
+  const now = guideBarRuns(plan, '2026-12-26');
+  assert.equal(now.weekN, 1);
+  assert.equal(now.weeks, 2);
+  assert.equal(now.startsIso, null);
+  assert.deepEqual(now.runs.map((r) => [r.id, r.min, r.done]), [['a', 28, true], ['b', 35, false], ['c', 48, false]]);
+  const before = guideBarRuns(plan, '2026-12-10');
+  assert.equal(before.startsIso, '2026-12-21');
+  assert.equal(before.runs.length, 3);
+  assert.equal(guideBarRuns(plan, '2027-02-01'), null);
+  assert.equal(guideBarRuns(null, '2026-12-26'), null);
+
+  const home = read('../src/plan/PlanHome.jsx');
+  assert.ok(home.includes('<GuideBar') && !home.includes('<BodyCard'));
+  assert.ok(read('../src/components/BodyMap.jsx').includes('THEME.theme === "light"'));
+  assert.ok(/width: "100%",\s*boxSizing: "border-box",\s*gap: 10/.test(read('../src/components/ExercisePicker.jsx')));
+});

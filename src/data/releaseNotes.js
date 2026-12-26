@@ -23,6 +23,17 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.4",
+    released: "2026-12-26",
+    headline: "The guide runs are a bar on Home.",
+    items: [
+      { title: "Guide bar on Home", body: "The runs of your running guide for this week are in one bar near the top of Home. Each run shows its time and distance. Tap a run to record it with GPS or to log it." },
+      { title: "No body map on Home", body: "The body map is on the Lift tab only. Home still tells you how ready you are." },
+      { title: "Clearer body map in light mode", body: "In light mode, a thin dark line goes round each part of the body map." },
+      { title: "Exercise list fix", body: "An exercise with more than one way is now as wide as the other rows. The name and \"N ways\" no longer touch." },
+    ],
+  },
+  {
     version: "2.11.3",
     released: "2026-12-26",
     headline: "Stats and the cardio log are on Home.",

@@ -163,7 +163,7 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
 }
 
 /* This week, quietly: runs, lifts, distance. The guide distance is a rough aim. */
-export function WeekCard({ reloadKey, settings, units = "km", nav, testId = "week-card" }) {
+export function WeekCard({ reloadKey, settings, units = "km", nav, testId = "week-card", hideGuideStart = false }) {
   const [t, setT] = useState(null);
   useEffect(() => {
     let off = false;
@@ -192,7 +192,7 @@ export function WeekCard({ reloadKey, settings, units = "km", nav, testId = "wee
         {t.liftTarget > 0 && cell("Lifts", `${t.lifts}/${t.liftTarget}`, null, "lifts")}
         {cell("Distance", engine.fmtKm(t.km, units), t.guideKm ? `Guide: about ${engine.fmtKm(t.guideKm, units)}` : null, "km")}
       </div>
-      {t.guideStartIso && (
+      {t.guideStartIso && !hideGuideStart && (
         <div data-testid={`${testId}-guide-start`} style={{ ...st.body(), fontSize: 12, marginTop: 6 }}>
           Your guide starts on {engine.fmtDate(t.guideStartIso)}.
         </div>
