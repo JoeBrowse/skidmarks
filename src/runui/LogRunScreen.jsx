@@ -9,6 +9,9 @@ import { markDone } from "../plan/planState.js";
 import { getProfile, unitsOf } from "./runData.js";
 import { typedDraft, fileDraft } from "./logRun.js";
 import { Btn, Loading, Note, NumField, OSWALD, S, parseTime } from "./ui.jsx";
+import { DayChoice } from "../plan/DayChoice.jsx";
+import { initialDay, dayIso } from "../plan/quickLog.js";
+import { localToday } from "../plan/planState.js";
 
 /* ---------------------------------------------------------------
    LOG A RUN (run:log, version 2.6)
@@ -52,6 +55,7 @@ export function LogRunScreen({ nav }) {
   const [dupe, setDupe] = useState(null); // { activity, existing }
   const [timeText, setTimeText] = useState("");
   const [distance, setDistance] = useState("");
+  const [day, setDay] = useState(() => initialDay(localToday()));
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -101,7 +105,14 @@ export function LogRunScreen({ nav }) {
   }
 
   function onTyped() {
-    const r = typedDraft({ iso: planIso, durationSec: parseTime(timeText), distance, units, workout, planIso });
+    // A planned run keeps its plan day. A run with no plan uses the chosen day (2.11.1).
+    let iso = planIso;
+    if (!planIso) {
+      const when = dayIso(day, localToday());
+      if (when.error) return setError(when.error);
+      iso = when.iso;
+    }
+    const r = typedDraft({ iso, durationSec: parseTime(timeText), distance, units, workout, planIso });
     if (r.error) return setError(r.error);
     setError("");
     openSummary(r.draft);
@@ -186,6 +197,7 @@ export function LogRunScreen({ nav }) {
           </label>
           <NumField label={`Distance (${units})`} value={distance} onChange={setDistance} testId="log-typed-distance" placeholder={units === "mi" ? "For example 3.1" : "For example 5"} />
           <div style={{ height: 12 }} />
+          {!planIso && <DayChoice value={day} onChange={(v) => { setDay(v); setError(""); }} testId="log-typed-day" />}
           <Btn kind="primary" testId="log-typed-next" onClick={onTyped}>
             Next: effort and notes
           </Btn>

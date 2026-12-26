@@ -10,16 +10,18 @@ import { readinessGroups, readinessLines } from "./coach.js";
 import { weekTally } from "./weekTally.js";
 import { countRunInGuide } from "./logged.js";
 import { typedStart } from "../runui/logRun.js";
-import { quickRunCheck, quickRunResult } from "./quickLog.js";
+import { quickRunCheck, quickRunResult, initialDay, dayIso } from "./quickLog.js";
 import { effortWord } from "./runStart.js";
 import { Slider } from "./RunStart.jsx";
+import { DayChoice } from "./DayChoice.jsx";
 import { st, oswald, Btn, Chip, Notice } from "./ui.jsx";
 
 /* ---------------------------------------------------------------
    QUICK LOG AND THE BODY CARD (version 2.9; spec v1.1 section 13)
 
    - <QuickRunLog>: one big "Log a run" button. It opens three sliders
-     (distance, time, effort) and a day (today, yesterday, 2 days ago).
+     (distance, time, effort) and a day: Today, Yesterday or Choose date
+     (version 2.11.1; the date cannot be in the future).
      Save writes one run with store.saveRun. When a running guide is
      on, the run counts as one of this week's guide runs, on any day.
    - <BodyCard>: the muscle map (fatigue), small, with one line for
@@ -31,11 +33,6 @@ import { st, oswald, Btn, Chip, Notice } from "./ui.jsx";
 --------------------------------------------------------------- */
 
 const MI = 1.609344;
-const DAY_CHIPS = [
-  { off: 0, label: "Today" },
-  { off: -1, label: "Yesterday" },
-  { off: -2, label: "2 days ago" },
-];
 
 export function useRecoveryMap(reloadKey) {
   const [dates, setDates] = useState(null);
@@ -92,7 +89,7 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
   const [dist, setDist] = useState(units === "mi" ? 3 : 5);
   const [sec, setSec] = useState(30 * 60);
   const [rpe, setRpe] = useState(5);
-  const [dayOff, setDayOff] = useState(0);
+  const [day, setDay] = useState(() => initialDay(localToday()));
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [error, setError] = useState("");
@@ -102,8 +99,10 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
     if (!check.ok) return setError(check.error);
     setBusy(true);
     setError("");
+    const when = dayIso(day, localToday());
+    if (when.error) { setBusy(false); return setError(when.error); }
+    const iso = when.iso;
     try {
-      const iso = engine.addDays(localToday(), dayOff);
       const record = await saveRun({ type: "run", startedAt: typedStart(iso), durationSec: check.sec, km: check.km, rpe, origin: "quick", recordedWith: "quick" });
       // A guide is optional. When there is one, any run this week counts (plan/logged.js).
       await countRunInGuide(record);
@@ -145,13 +144,7 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
       <Slider label="Time" testId={`${testId}-time`} min={60} max={5 * 3600} step={15} value={sec} onChange={setSec} text={engine.fmtTime(sec)} kind="time" />
       <div style={{ ...st.body(), fontSize: 12, marginTop: -8, marginBottom: 12 }}>Pace: {check.ok ? engine.fmtPace(check.sec / check.km, units) : "—"}</div>
       <Slider label="Effort (RPE)" testId={`${testId}-rpe`} min={1} max={10} step={1} value={rpe} onChange={setRpe} text={`${rpe} · ${effortWord(rpe)}`} kind="int" />
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-        {DAY_CHIPS.map((d) => (
-          <Chip key={d.off} testId={`${testId}-day-${-d.off}`} active={dayOff === d.off} onClick={() => setDayOff(d.off)}>
-            {d.label}
-          </Chip>
-        ))}
-      </div>
+      <DayChoice value={day} onChange={(v) => { setDay(v); setError(""); }} testId={`${testId}-day`} />
       {error && <div style={{ ...st.body(), color: COLORS.bad, marginBottom: 8 }}>{error}</div>}
       {!check.ok && !error && <div style={{ ...st.body(), color: COLORS.bad, marginBottom: 8 }}>{check.error}</div>}
       <Btn testId={`${testId}-save`} disabled={busy || !check.ok} onClick={save}>

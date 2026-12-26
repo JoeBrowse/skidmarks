@@ -1,6 +1,7 @@
 import { activityLoadOf, isHardActivity, isLightActivity } from "../lib/activities.js";
 import { recoveryHoursFor } from "../lib/recovery.js";
 import { PACE_LIMITS } from "../runui/logRun.js";
+import { addDays } from "../run/engine/util.js";
 
 /* Pure helpers for the quick run log (QuickLog.jsx, version 2.9). */
 
@@ -76,4 +77,25 @@ export function parseTyped(kind, text) {
   const n = Number(t);
   if (kind === "int") return Number.isInteger(n) ? n : null;
   return n;
+}
+
+/* The day of a logged run (version 2.11.1): Today, Yesterday or Choose date.
+   value: { day: "today" | "yesterday" | "pick", pickIso }. */
+export const DAY_CHOICES = [
+  { id: "today", label: "Today" },
+  { id: "yesterday", label: "Yesterday" },
+  { id: "pick", label: "Choose date" },
+];
+
+export function initialDay(today) {
+  return { day: "today", pickIso: addDays(today, -2) };
+}
+
+/* The date of the choice, or { error }. */
+export function dayIso(value, today) {
+  const v = value || {};
+  const iso = v.day === "yesterday" ? addDays(today, -1) : v.day === "pick" ? v.pickIso : today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return { error: "Choose a date." };
+  if (iso > today) return { error: "The date cannot be in the future." };
+  return { iso };
 }
