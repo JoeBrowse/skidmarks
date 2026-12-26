@@ -62,3 +62,29 @@ export function guideRunFor(plan, iso) {
   const easyFirst = [...open].sort((a, b) => (a.intensity === "long") - (b.intensity === "long") || dist(a) - dist(b));
   return easyFirst[0];
 }
+
+/* ---------------------------------------------------------------
+   GUIDE BAR (version 2.11.4)
+
+   The runs of the guide for the week of `today`, for the bar on Home.
+   The guide has no fixed weekdays, so the bar shows the runs in order,
+   with no dates. Before the guide starts, it shows week 1 and the
+   start date. After the last week, it returns null.
+   Returns { weekN, weeks, startsIso, runs: [{ id, iso, title, type,
+   km, min, done, effortText }] } or null.
+--------------------------------------------------------------- */
+export function guideBarRuns(plan, today) {
+  if (!plan || !Array.isArray(plan.weeks) || !plan.weeks.length) return null;
+  let week = engine.weekOf(plan, today);
+  let startsIso = null;
+  if (!week && plan.weeks[0].startIso > today) {
+    week = plan.weeks[0];
+    startsIso = plan.startIso || week.startIso;
+  }
+  if (!week) return null;
+  const runs = (week.days || [])
+    .filter(engine.isRun)
+    .map((d) => ({ id: d.id, iso: d.iso, title: d.title || "Run", type: d.type, km: Number(d.km) || 0, min: Number(d.min) || 0, done: !!d.done, effortText: d.effortText || "" }));
+  if (!runs.length) return null;
+  return { weekN: week.n || plan.weeks.indexOf(week) + 1, weeks: plan.weeks.length, startsIso, runs };
+}

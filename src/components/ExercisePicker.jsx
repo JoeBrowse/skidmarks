@@ -25,8 +25,8 @@ function ExercisePickerRow({ exercise, onAdd, addIcon, buttonStyle, query }) {
   return (
     <div>
       <button data-testid={`pick-${exercise.id}`} aria-expanded={!!show} onClick={() => setOpen(!show)} style={buttonStyle}>
-        <span style={{ color: COLORS.text, fontSize: 13 }}>{exercise.name}</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim, fontSize: 11 }}>
+        <span style={{ color: COLORS.text, fontSize: 13, minWidth: 0 }}>{exercise.name}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, color: COLORS.textDim, fontSize: 11, flexShrink: 0, whiteSpace: "nowrap" }}>
           {methods.length} ways {show ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </span>
       </button>
@@ -105,6 +105,11 @@ export function ExerciseSearchPicker({ excludeIds, onAdd, surface, autoFocus, ma
     borderRadius: 8,
     padding: "9px 12px",
     textAlign: "left",
+    // Version 2.11.4: full width and a gap, so that a row with "N ways"
+    // is as wide as the other rows and the name does not touch the count.
+    width: "100%",
+    boxSizing: "border-box",
+    gap: 10,
   };
   const toggle = (m) =>
     setOpenMuscles((prev) => {

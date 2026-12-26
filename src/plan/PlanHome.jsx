@@ -11,7 +11,8 @@ import { BETA_ISSUES_URL } from "../runui/RunHome.jsx";
 import { readinessGroups, readyMessage } from "./coach.js";
 import { StatsPanel } from "../components/StatsPanel.jsx";
 import { ActivityPanel } from "../components/ActivityPanel.jsx";
-import { QuickRunLog, BodyCard, WeekCard, useRecoveryMap } from "./QuickLog.jsx";
+import { QuickRunLog, WeekCard, useRecoveryMap } from "./QuickLog.jsx";
+import { GuideBar } from "./GuideBar.jsx";
 
 /* ---------------------------------------------------------------
    HOME (versions 2.9 and 2.10; the mode id stays "plan")
@@ -207,7 +208,6 @@ function CoachHome({ data, nav, refresh }) {
   const units = profile && profile.units === "mi" ? "mi" : "km";
   const groups = readinessGroups(dates || {});
   const msg = readyMessage(groups);
-  const showMap = !(nav.settings && nav.settings.showBodyMap === false);
   const runs = !master || master.use !== "lift";
   const lifts = !master || master.use !== "run";
   const reload = `${nav.reloadKey}|${tick}`;
@@ -249,8 +249,10 @@ function CoachHome({ data, nav, refresh }) {
         </div>
       )}
       <NiggleFollowUp data={data} nav={nav} />
-      {hasWeek && <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} />}
-      {showMap && <BodyCard dates={dates} nav={nav} />}
+      {/* Version 2.11.4: the guide runs of this week are a bar near the top.
+          The body map is no longer on Home. It stays on the Lift tab. */}
+      {runs && plan && !logging && <GuideBar plan={plan} today={data.today} units={units} nav={nav} onLog={() => { setLogging(true); if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0); }} />}
+      {hasWeek && <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} hideGuideStart={!!(runs && plan)} />}
       {/* Version 2.11.3: the stats and the cardio log moved here from the Lift home. */}
       {lifts && <StatsPanel settings={nav.settings} reloadKey={reload} open={(id) => nav.openLiftScreen(id)} />}
       <div data-testid="home-cardio" style={{ marginBottom: 8 }}>

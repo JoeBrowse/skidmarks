@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { FRONT_MUSCLES, BACK_MUSCLES } from "body-muscles";
 import { MUSCLE_GROUPS, recoveryStage, isIndirectOnly, hoursUntilReady, lastWorkedAt, trainedAgoLabel } from "../lib/recovery.js";
-import { COLORS, STAGE_COLORS, STAGE_SHAPES, outlineColorFor, THEME, STAGE_LABELS, STAGE_LEGEND, NEUTRAL_BOX } from "../theme.js";
+import { COLORS, STAGE_COLORS, STAGE_SHAPES, outlineColorFor, THEME, STAGE_LABELS, STAGE_LEGEND, NEUTRAL_BOX, hexToRgba } from "../theme.js";
 
 /* ---------------------------------------------------------------
    BODY MAP
@@ -56,6 +56,11 @@ const BODY_FIGURE = { front: toParts(FRONT_MUSCLES), back: toParts(BACK_MUSCLES)
 const BODY_VIEWBOX = { front: "0 0 35 93", back: "37 0 35 93" };
 
 export function BodySide({ label, view, stages, selected, onSelect, fillFor, compact }) {
+  // Version 2.11.4: in light mode a thin dark line goes round each part.
+  // On a light page the light seams alone made the figure hard to read.
+  const light = THEME.theme === "light";
+  const seam = light ? hexToRgba(COLORS.text, 0.5) : COLORS.bg;
+  const seamWidth = light ? 0.22 : 0.12;
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
       <svg viewBox={BODY_VIEWBOX[view]} style={{ width: "100%", maxWidth: compact ? 120 : 155 }}>
@@ -80,9 +85,9 @@ export function BodySide({ label, view, stages, selected, onSelect, fillFor, com
                   ? outlineColorFor(fillFor ? fillFor(p.muscle) : STAGE_COLORS[stage])
                   : shape && shape.width && !fillFor
                     ? outlineColorFor(STAGE_COLORS[stage])
-                    : COLORS.bg
+                    : seam
               }
-              strokeWidth={isSelected ? 0.4 : shape ? shape.width : 0.12}
+              strokeWidth={isSelected ? 0.4 : shape ? shape.width : seamWidth}
               strokeDasharray={!isSelected && shape && shape.dash ? shape.dash : undefined}
               strokeLinejoin="round"
               onClick={isMuscle ? () => onSelect(p.muscle) : undefined}
