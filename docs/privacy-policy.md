@@ -44,9 +44,15 @@ visit, the app can open with no network connection.
 
 ## Permissions
 
-The app does not use the camera, microphone, contacts or health data. It asks
+The app does not use the camera, microphone or contacts. It asks
 for your location only when you record a run with phone GPS. The route stays on
 your device. It asks to save files only when you make a backup or an export.
+
+Health Connect (Android app, version 2.10 and later): when you tap "Import
+Runs" in Data, the app asks to read your exercise sessions, distance and heart
+rate. It reads only runs. It saves them on your device, and it sends them to no
+one. It never writes to Health Connect. You can remove the access at any time in
+the Health Connect settings.
 
 ## Deleting your data
 

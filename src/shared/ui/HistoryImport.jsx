@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Upload } from "lucide-react";
 import { activityType } from "../../lib/activities.js";
 import { COLORS } from "../../theme.js";
 import { groupSkipped, importFiles } from "../import/index.js";
-import { reportImportedRuns } from "../../plan/unplanned.js";
+import { countRunsInGuide } from "../../plan/logged.js";
 import { body, cardTitle, fmtInt, legend, mono, primaryBtn, resultBox, resultDetail, resultTitle } from "./dataStyles.js";
 
 /* ---------------------------------------------------------------
@@ -138,7 +138,7 @@ export function HistoryImport({ onDone, bare = false }) {
       const result = await importFiles(files, { onProgress: (p) => setProgress(p) });
       setSummary(result);
       // A run from today or yesterday can change the plan. Old history does not.
-      if (result.recent && result.recent.length) await reportImportedRuns(result.recent);
+      if (result.recent && result.recent.length) await countRunsInGuide(result.recent);
       if (onDone) onDone(result);
     } catch (e) {
       setError(String((e && e.message) || e));

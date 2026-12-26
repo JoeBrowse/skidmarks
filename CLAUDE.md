@@ -2,10 +2,10 @@
 
 ## What this is
 
-**Skid Marks** is a free running coach and gym tracker in one Android app (React 18 + Vite, wrapped with Capacitor 8). It has three modes: **Plan** (the master week), **Run** (the running coach) and **Lift** (the gym tracker). All features are free. No ads, no accounts, no data sales. Data stays on the phone. Licence: GPL-3.0-or-later.
+**Skid Marks** is a free running coach and gym tracker in one Android app (React 18 + Vite, wrapped with Capacitor 8). It has two tabs (version 2.10): **Home** (mode id `plan`: log a run or a lift, the body map, this week, the optional running guide) and **Lift** (the gym tracker). The old Run mode opens Home. All features are free. No ads, no accounts, no data sales. Data stays on the phone. Licence: GPL-3.0-or-later.
 
 - Package ID: `com.skidmarks.app`. App version: see `package.json`.
-- The decisions for V1 are in `docs/v1-spec.md`, and for 2.1 in `docs/v1.1-spec.md` (first open, hybrid week, setups; section 7: the simpler 2.4 Plan and Run, with Run in beta; section 13: 2.9, log first, days per week, the optional guide). Read them before you change behaviour. The rules for running and lifting together come from `docs/research/concurrent-training.md`.
+- The decisions for V1 are in `docs/v1-spec.md`, and for 2.1 in `docs/v1.1-spec.md` (first open, hybrid week, setups; section 7: the simpler 2.4 Plan and Run, with Run in beta; section 13: 2.9, log first, days per week, the optional guide; section 14: 2.10, two tabs, one rule for logged runs, Health Connect). Read them before you change behaviour. The rules for running and lifting together come from `docs/research/concurrent-training.md`.
 
 ## Writing style
 
@@ -25,17 +25,17 @@ npm run build   # production build into dist/
 
 Web: `.github/workflows/pages.yml` publishes GitHub Pages on each push to `main`: `docs/index.html` at `https://joebrowse.github.io/skidmarks/` and the web app (the same Vite build) at `/app/`. The limits of the web version are in `WEB_LIMITS` (`src/lib/webApp.js`) and in the limits table of `docs/index.html`. Change both together (`test/web-app.test.mjs` checks the titles).
 
-Android: GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on every push and publishes it on a release for each push to `main`. The latest APK: `https://github.com/JoeBrowse/skidmarks/releases/latest/download/skid-marks.apk`. The workflow runs `npx cap add android`, then `scripts/android-permissions.mjs` (location and notification permissions) and `scripts/android-signing.mjs` (signs with the fixed test key in `signing/`), then `cap sync` and Gradle. The `android/` folder is generated and not committed.
+Android: GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on every push and publishes it on a release for each push to `main`. The latest APK: `https://github.com/JoeBrowse/skidmarks/releases/latest/download/skid-marks.apk`. The workflow runs `npx cap add android`, then `scripts/android-permissions.mjs` (location, notification and Health Connect read permissions; minimum Android 8.0) and `scripts/android-signing.mjs` (signs with the fixed test key in `signing/`), then `cap sync` and Gradle. The `android/` folder is generated and not committed.
 
 ## Code map
 
 | Path | Contents |
 |---|---|
 | `src/run/` | Plan engine (pure functions, no DOM). API: `src/run/ENGINE.md`. Warm-ups: `src/run/engine/warmup.js`. |
-| `src/plan/` | First open (`FirstOpen.jsx`: running, lifting or both; tour), "Your week" (`YourWeek.jsx`, `weekSetup.js`: lift days a week 1-7 or Rolling, run days a week 1-7; `weekFromFreq`; `runPattern` gives the engine its hidden run days), the optional running guide (`RunStart.jsx`, `runStart.js`), the quick run log and body card (`QuickLog.jsx`, `quickLog.js`, `weekTally.js`), Lift setup card, unplanned-session handling (`unplanned.js`), plan wizard, master week, life events, weekly review, races, reminders. `planState.js` loads, saves, adapts and undoes the plan. |
-| `src/runui/` | Run mode: run home, GPS recorder, summary, season chart, progress, zones, fuel, weather, routes, coach, shoes, cycle log, workout builder. |
-| `src/shared/` | `store.js` (one activity store and storage keys), `load.js` (one load model), `import/` (GPX, TCX, FIT, ZIP), `intervals.js`, `weather.js` (Open-Meteo), `export.js`, `ui/DataScreen.jsx`, `ui/WebInstall.jsx` (install hint and the web version panel). |
-| `src/modes/` | Mode switch and screen registry. How to add a screen: `src/modes/README.md`. |
+| `src/plan/` | First open (`FirstOpen.jsx`: running, lifting or both; tour), "Your week" (`YourWeek.jsx`, `weekSetup.js`: lift days a week 1-7 or Rolling, run days a week 1-7; `weekFromFreq`; `runPattern` gives the engine its hidden run days), the optional running guide (`RunStart.jsx`, `runStart.js`), the quick run log and body card (`QuickLog.jsx`, `quickLog.js`, `weekTally.js`), one rule for logged runs (`logged.js`), the leg-day check (`legCheck.js`), Lift setup card, unplanned-session handling (`unplanned.js`), plan wizard, master week, life events, weekly review, races, reminders. `planState.js` loads, saves, adapts and undoes the plan. |
+| `src/runui/` | Run screens: GPS recorder, log a run (file or typed), summary, guide weeks (season chart), progress, zones, fuel, shoes, check-in. `RunHome.jsx` now only holds helpers. |
+| `src/shared/` | `store.js` (one activity store and storage keys), `load.js` (one load model), `import/` (GPX, TCX, FIT, ZIP), `intervals.js`, `healthConnect.js` (Android only), `weather.js` (Open-Meteo), `export.js`, `ui/DataScreen.jsx`, `ui/WebInstall.jsx` (install hint and the web version panel). |
+| `src/modes/` | Tab switch (Home, Lift) and screen registry. How to add a screen: `src/modes/README.md`. |
 | `src/lib/webApp.js` | Web version: browser or app, installed or not, the install prompt, install steps and `WEB_LIMITS`. |
 | `src/screens/`, `src/components/`, `src/lib/`, `src/data/`, `src/theme.js` | Lift mode. The storage key prefix stays `iron-log:` (`STORAGE_PREFIX` in `src/lib/storage.js`) so that old data still loads. Do not change it. |
 | `wear/` | Wear OS watch app (Kotlin, Compose for Wear OS, Health Services). Own Gradle project: `cd wear && ./gradlew assembleDebug testDebugUnitTest`. `app/src/main/java/com/skidmarks/app/coach/` is a pure Kotlin port of the recorder logic; `ParityTest` checks it against `parity.json`, which `test/wear.test.mjs` writes (`UPDATE_WEAR_FIXTURE=1 npm test`). Guide: `docs/wear-os.md`. |

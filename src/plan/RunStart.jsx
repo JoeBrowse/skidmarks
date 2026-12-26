@@ -7,6 +7,7 @@ import { Screen, Card, Btn, Chip, Label, Segmented, TickBox, Notice, Loading, st
 import { DISCLAIMER } from "./PlanSetup.jsx";
 import { START_GOALS, effortWord, estimateWeeklyKm, readRecentRun, runStartProfile, buildUpSummary, HARD_EFFORT_RPE } from "./runStart.js";
 import { runPattern } from "./weekSetup.js";
+import { parseTyped, stepValue } from "./quickLog.js";
 
 /* ---------------------------------------------------------------
    RUN START (version 2.9; spec v1.1 section 13). Screen "plan:setup".
@@ -23,14 +24,67 @@ import { runPattern } from "./weekSetup.js";
 
 const fmtMin = (sec) => engine.fmtTime(Math.round(sec));
 
-export function Slider({ label, value, min, max, step, onChange, testId, text }) {
+/* A slider with fine control (version 2.10): − and + move one step, and a
+   tap on the value opens a box to type it. `kind` says how to read typed
+   text (quickLog.js parseTyped): "dist", "time" or "int". With no kind,
+   the value cannot be typed. */
+export function Slider({ label, value, min, max, step, onChange, testId, text, kind }) {
+  const [typing, setTyping] = useState(null); // null, or the text in the box
+  const [bad, setBad] = useState(false);
+  const tid = (s) => (testId ? `${testId}-${s}` : undefined);
+  const set = (v) => onChange(Math.min(max, Math.max(min, v)));
+  function commit() {
+    const v = parseTyped(kind, typing);
+    if (v === null) {
+      setBad(true);
+      return;
+    }
+    setBad(false);
+    setTyping(null);
+    set(v);
+  }
+  const small = { width: 44, height: 44, flexShrink: 0, borderRadius: 10, border: `1px solid ${COLORS.line}`, background: COLORS.surfaceRaised, color: COLORS.text, fontSize: 20, lineHeight: 1 };
+  const hint = kind === "time" ? "Type minutes, or min:sec, or h:min:sec" : kind === "int" ? "Type a whole number" : "Type a number";
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <span style={st.label()}>{label}</span>
-        <span data-testid={testId ? `${testId}-value` : undefined} style={{ ...st.mono(18), color: COLORS.text }}>{text}</span>
+        {typing === null ? (
+          kind ? (
+            <button data-testid={tid("value")} aria-label={`${label}: ${text}. Tap to type a value.`} onClick={() => setTyping("")} style={{ ...st.mono(18), color: COLORS.text, minHeight: 44, padding: "0 4px", borderBottom: `1px dashed ${COLORS.textDim}` }}>
+              {text}
+            </button>
+          ) : (
+            <span data-testid={tid("value")} style={{ ...st.mono(18), color: COLORS.text }}>{text}</span>
+          )
+        ) : (
+          <input
+            data-testid={tid("type")}
+            aria-label={`${label}. ${hint}.`}
+            autoFocus
+            inputMode={kind === "time" ? "text" : "decimal"}
+            placeholder={kind === "time" ? "45 or 25:30" : String(value)}
+            value={typing}
+            onChange={(e) => setTyping(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commit();
+              if (e.key === "Escape") setTyping(null);
+            }}
+            onBlur={() => (typing ? commit() : setTyping(null))}
+            style={{ ...st.mono(16), width: 130, minHeight: 40, textAlign: "right", background: COLORS.surface, color: COLORS.text, border: `1px solid ${bad ? COLORS.bad : COLORS.accent}`, borderRadius: 8, padding: "0 8px" }}
+          />
+        )}
       </div>
-      <input data-testid={testId} aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ width: "100%", height: 36, accentColor: COLORS.accent }} />
+      {typing !== null && <div style={{ ...st.body(), fontSize: 11.5, textAlign: "right", color: bad ? COLORS.bad : COLORS.textDim }}>{bad ? `Not a value. ${hint}.` : hint}</div>}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <button data-testid={tid("minus")} aria-label={`${label}: less`} onClick={() => set(stepValue(value, step, -1, min, max))} style={small}>
+          −
+        </button>
+        <input data-testid={testId} aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ flex: 1, minWidth: 0, height: 36, accentColor: COLORS.accent }} />
+        <button data-testid={tid("plus")} aria-label={`${label}: more`} onClick={() => set(stepValue(value, step, 1, min, max))} style={small}>
+          +
+        </button>
+      </div>
     </div>
   );
 }
@@ -164,18 +218,18 @@ export function RunStart({ nav }) {
             <>
               <Label style={{ marginTop: 0 }}>A recent run</Label>
               <Card>
-                <Slider label="Distance" testId="start-dist" min={0.5} max={42} step={0.5} value={f.distKm} onChange={(v) => set({ distKm: v })} text={kmText(f.distKm)} />
-                <Slider label="Time" testId="start-time" min={300} max={6 * 3600} step={30} value={f.timeSec} onChange={(v) => set({ timeSec: v })} text={fmtMin(f.timeSec)} />
+                <Slider label="Distance" testId="start-dist" min={0.5} max={42} step={0.5} value={f.distKm} onChange={(v) => set({ distKm: v })} text={kmText(f.distKm)} kind="dist" />
+                <Slider label="Time" testId="start-time" min={300} max={6 * 3600} step={30} value={f.timeSec} onChange={(v) => set({ timeSec: v })} text={fmtMin(f.timeSec)} kind="time" />
                 <div style={{ ...st.body(), fontSize: 12, marginTop: -6, marginBottom: 12 }}>
                   Pace: {engine.fmtPace(f.timeSec / Math.max(0.1, f.distKm), units)}
                 </div>
-                <Slider label="Effort (RPE)" testId="start-rpe" min={1} max={10} step={1} value={f.rpe} onChange={(v) => set({ rpe: v })} text={`${f.rpe} · ${effortWord(f.rpe)}`} />
+                <Slider label="Effort (RPE)" testId="start-rpe" min={1} max={10} step={1} value={f.rpe} onChange={(v) => set({ rpe: v })} text={`${f.rpe} · ${effortWord(f.rpe)}`} kind="int" />
                 {!recent.ok && <div style={{ ...st.body(), color: COLORS.bad }}>{recent.error}</div>}
                 {recent.ok && f.rpe < HARD_EFFORT_RPE && <div style={{ ...st.body(), fontSize: 12 }}>An easy run does not show your race pace. The guide uses effort words.</div>}
               </Card>
               <Label>About how far do you run in a week now?</Label>
               <Card>
-                <Slider label="Distance a week" testId="start-weekly" min={0} max={120} step={1} value={f.weeklyKm} onChange={(v) => set({ weeklyKm: v, weeklyTouched: true })} text={kmText(f.weeklyKm)} />
+                <Slider label="Distance a week" testId="start-weekly" min={0} max={120} step={1} value={f.weeklyKm} onChange={(v) => set({ weeklyKm: v, weeklyTouched: true })} text={kmText(f.weeklyKm)} kind="dist" />
                 <div style={{ ...st.body(), fontSize: 12 }}>Not sure? Keep the suggested value: your recent run × {ctx.runs} runs a week.</div>
               </Card>
             </>

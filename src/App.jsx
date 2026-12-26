@@ -43,7 +43,7 @@ import { MODE_SCREENS, isModeScreen, modeById, normaliseMode } from "./modes/ind
 import { FirstOpen, MODE_FOR_USE } from "./plan/FirstOpen.jsx";
 import { LiftSetupCard, LIFT_SETUP_DONE_KEY } from "./plan/LiftSetupCard.jsx";
 import { PlanNotice } from "./plan/PlanNotice.jsx";
-import { reportImportedRuns } from "./plan/unplanned.js";
+import { countRunsInGuide } from "./plan/logged.js";
 import { listActivities } from "./shared/store.js";
 
 /* ---------------------------------------------------------------
@@ -178,7 +178,7 @@ export default function App() {
       if (!ids.size) return;
       try {
         const list = await listActivities();
-        await reportImportedRuns(list.filter((a) => ids.has(a.id)));
+        await countRunsInGuide(list.filter((a) => ids.has(a.id)));
       } catch (err) {
         /* the runs are saved; the plan check is extra */
       }

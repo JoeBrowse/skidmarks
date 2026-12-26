@@ -114,7 +114,7 @@ test('quick log: checks the pace, and says the load in plain words', () => {
   const r = quickRunResult({ minutes: 50, seconds: 0, rpe: 6 });
   assert.equal(r.load, 300);
   assert.equal(r.hard, false);
-  assert.match(r.text, /Training load 300 \(effort 6 × 50 min\)\. Normal work for your legs\. They need about 54 hours/);
+  assert.match(r.text, /Training load 300 \(effort 6 × 50 min\)\. Normal work for your legs\. They need about 2 days to recover/);
   const l = quickRunResult({ minutes: 30, seconds: 0, rpe: 6 });
   assert.equal(l.light, true);
   assert.equal(l.hours, 24);

@@ -25,11 +25,55 @@ export function quickRunResult(record) {
   // The thighs take longest of the leg muscles in the recovery table.
   const hours = Math.round(recoveryHoursFor("Quads", !light, hard));
   const word = hard ? "Hard" : light ? "Light" : "Normal";
+  const range = recoveryRange(hours);
   return {
     load,
     hard,
     light,
     hours,
-    text: `Training load ${load} (effort ${record.rpe} × ${mins} min). ${word} work for your legs. They need about ${hours} hours. This is information only.`,
+    range,
+    text: `Training load ${load} (effort ${record.rpe} × ${mins} min). ${word} work for your legs. They need ${range} to recover. This is information only.`,
   };
+}
+
+/* Version 2.10: recovery as a range of days, not an exact number of
+   hours. The recovery table is a rough guide, so an exact hour count
+   promises too much. */
+export function recoveryRange(hours) {
+  const h = Number(hours) || 0;
+  if (h <= 30) return "about 1 day";
+  if (h <= 42) return "1 to 2 days";
+  if (h <= 60) return "about 2 days";
+  if (h <= 78) return "2 to 3 days";
+  return "3 to 4 days";
+}
+
+/* Version 2.10: fine control for the sliders. One tap on − or + moves
+   the value by one step. The result stays in [min, max]. */
+export function stepValue(value, step, dir, min, max) {
+  const v = Number(value) + (dir < 0 ? -1 : 1) * Number(step);
+  const d = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+  const r = Number(v.toFixed(d));
+  return Math.min(max, Math.max(min, r));
+}
+
+/* Version 2.10: a value that the user types. Returns a number, or null
+   when the text is not a value of this kind.
+   kind "dist": "5", "5.2" or "5,2".
+   kind "time": "45" (minutes), "25:30" (min:sec) or "1:05:30" (h:min:sec). Returns seconds.
+   kind "int": a whole number. */
+export function parseTyped(kind, text) {
+  const t = String(text == null ? "" : text).trim().replace(",", ".");
+  if (!t) return null;
+  if (kind === "time") {
+    if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
+    const p = t.split(":").map(Number);
+    if (p.slice(1).some((n) => n > 59)) return null;
+    const sec = p.length === 1 ? p[0] * 60 : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2];
+    return sec > 0 ? sec : null;
+  }
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Number(t);
+  if (kind === "int") return Number.isInteger(n) ? n : null;
+  return n;
 }
