@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Plus, Minus, Check, Timer, Play, RotateCcw, Trash2, Pencil, X, ChevronDown, Settings as SettingsIcon, Sparkles } from "lucide-react";
 import { ordinal } from "../lib/dates.js";
 import { EFFORT_SCALES, effortScaleOf, effortLabel } from "../lib/effort.js";
-import { loadingsFor, loadingOf, formatSet, methodsFor, defaultMethodFor, isCableExercise, getCableGrips, isMachineExercise, formVideoUrl } from "../lib/exercises.js";
+import { loadingsFor, loadingOf, formatSet, methodsFor, defaultMethodFor, isCableExercise, getCableGrips, isMachineExercise, formVideoUrl, exerciseDisplayName } from "../lib/exercises.js";
+import { normaliseRange, rangeText, rangeHint, feelerSet } from "../lib/repRange.js";
 import { getTopSet, buildLastEntry, setProgressTone } from "../lib/history.js";
 import { warmupSets } from "../lib/progression.js";
 import { restSecondsFor, formatTime } from "../lib/rest.js";
@@ -99,6 +100,47 @@ function EffortTile({ value, onPick, open, onToggle, scale }) {
   );
 }
 
+/* Version 2.11: set the target rep range for this exercise. */
+export function RangeEditor({ range, onChange, onDone }) {
+  const low = range ? range.low : 8;
+  const high = range ? range.high : 12;
+  const set = (lo, hi) => onChange(normaliseRange(lo, hi));
+  const box = { width: 36, height: 40, borderRadius: 8, border: `1px solid ${COLORS.line}`, background: COLORS.surface, color: COLORS.text, fontSize: 18, flexShrink: 0 };
+  const num = { minWidth: 24, textAlign: "center", color: COLORS.text, fontFamily: "'JetBrains Mono', monospace", fontSize: 15 };
+  const presets = [[5, 8], [6, 10], [8, 12], [10, 15], [12, 20]];
+  return (
+    <div data-testid="range-editor" style={{ background: COLORS.surfaceRaised, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: 10, marginTop: 6 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+        {presets.map(([a, b]) => {
+          const on = range && range.low === a && range.high === b;
+          return (
+            <button key={`${a}-${b}`} data-testid={`range-${a}-${b}`} onClick={() => set(a, b)} style={{ minHeight: 36, padding: "4px 10px", borderRadius: 999, border: `1px solid ${on ? COLORS.accent : COLORS.line}`, background: on ? COLORS.accent : COLORS.surface, color: on ? COLORS.onAccent : COLORS.text, fontSize: 12 }}>
+              {a}–{b}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <button aria-label="Fewer reps at the bottom" onClick={() => set(Math.max(1, low - 1), high)} style={box}>−</button>
+          <span style={num}>{low}</span>
+          <button aria-label="More reps at the bottom" onClick={() => set(low + 1, Math.max(high, low + 1))} style={box}>+</button>
+        </div>
+        <span style={{ color: COLORS.textDim }}>to</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <button aria-label="Fewer reps at the top" onClick={() => set(Math.min(low, high - 1), Math.max(1, high - 1))} style={box}>−</button>
+          <span style={num}>{high}</span>
+          <button aria-label="More reps at the top" onClick={() => set(low, high + 1)} style={box}>+</button>
+        </div>
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+        <button onClick={() => { onChange(null); onDone(); }} style={{ color: COLORS.textDim, fontSize: 12, minHeight: 36 }}>No target</button>
+        <button data-testid="range-done" onClick={onDone} style={{ color: COLORS.accent, fontSize: 12.5, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", minHeight: 36 }}>Done</button>
+      </div>
+    </div>
+  );
+}
+
 export function ExerciseCard({
   ex,
   sets,
@@ -129,7 +171,9 @@ export function ExerciseCard({
   const method = meta.method || defaultMethodFor(ex.id) || "";
   // Derived here rather than handed down ready-made, so changing the
   // implement or typing a machine name re-points "last time" as you go.
-  const last = buildLastEntry(history[ex.id], isAdvanced ? meta.brand : "", isAdvanced ? method : "", ex.id);
+  const last = buildLastEntry(history[ex.id], isAdvanced ? meta.brand : "", methodOptions.length > 1 ? method : "", ex.id);
+  // Version 2.11: the full name of the chosen way, e.g. "Incline Dumbbell Press".
+  const fullName = exerciseDisplayName(ex, method || null);
   // Compounds only, which is what the setting promises. Ramping up to a
   // 5kg lateral raise is noise, and it was appearing on every isolation
   // lift that happened to be first for its muscle.
@@ -139,6 +183,15 @@ export function ExerciseCard({
   // saved changes, since that has always followed what you typed.
   const showTicks = settings.showSetTicks !== false;
   const warmups = showWarmupBlock ? warmupSets(last && last.weight) : [];
+  // Version 2.11: an exercise with no ramp still gets one set at 50% of the
+  // working weight, even when the muscle is warm from an earlier exercise.
+  // A light lift has no ramp (the steps collapse), so it gets the one set too.
+  const rampTooLight = showWarmupBlock && warmups.length === 0 && parseFloat(last && last.weight) > 0;
+  const feeler = settings.showWarmups && (!showWarmupBlock || rampTooLight) && ex.type !== "mobility" && !(loadingsFor(ex.id) || []).length ? feelerSet(last && !last.brandMismatch && last.weight, ex.type) : null;
+  // Version 2.11: the target rep range (programme, or set here for a free workout).
+  const range = normaliseRange(meta.repLow != null ? meta.repLow : ex.targetRepLow, meta.repHigh != null ? meta.repHigh : ex.targetRepHigh) || (ex.targetReps && ex.targetReps > 1 ? normaliseRange(ex.targetReps, ex.targetReps) : null);
+  const hint = range && last && !last.brandMismatch ? rangeHint(range, last.sets && last.sets.length ? last.sets : [{ reps: last.reps }]) : null;
+  const [rangeOpen, setRangeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isLoggable = ex.type !== "mobility";
 
@@ -202,7 +255,9 @@ export function ExerciseCard({
     }
     return null;
   })();
-  const showMethodPicker = isAdvanced && ex.type !== "mobility" && methodOptions.length > 1 && !calisthenic;
+  // Version 2.11: the method bubbles show for every user, under the name,
+  // so that a busy machine is one tap from another way.
+  const showMethodPicker = ex.type !== "mobility" && methodOptions.length > 1 && !calisthenic;
   const cable = isCableExercise(ex, method);
   const machineOnly = !cable && isMachineExercise(ex, method);
   const showMachineBlock = isAdvanced && (cable || machineOnly);
@@ -234,16 +289,16 @@ export function ExerciseCard({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 17, textTransform: "uppercase" }}>
-              {ex.name}
+              {fullName}
             </div>
             {ex.type !== "mobility" && (
               <a
                 data-tour="form-video"
-                href={formVideoUrl(ex.name, method)}
+                href={formVideoUrl(fullName, "")}
                 target="_blank"
                 rel="noreferrer"
-                title={`How to do ${ex.name}`}
-                aria-label={`Watch how to do ${ex.name}`}
+                title={`How to do ${fullName}`}
+                aria-label={`Watch how to do ${fullName}`}
                 style={{ width: 22, height: 22, borderRadius: 6, background: COLORS.surfaceRaised, border: `1px solid ${COLORS.line}`, color: COLORS.textDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, textDecoration: "none" }}
               >
                 <Play size={11} />
@@ -284,39 +339,32 @@ export function ExerciseCard({
               </button>
             </div>
           )}
-          {/* Changing the implement no longer swaps the exercise for a
-              different one — it is the same lift loaded another way, so the
-              history stays attached and only the comparison narrows. */}
-          {showMethodPicker && (
-            <div style={{ marginBottom: 8 }}>
-              <div style={{ color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", marginBottom: 6 }}>
-                Select the equipment
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {methodOptions.map((opt) => {
-                  const active = method === opt;
-                  return (
-                    <button
-                      key={opt}
-                      onClick={() => {
-                        onMetaChange(ex.id, "method", opt);
-                        setMenuOpen(false);
-                      }}
-                      style={{ background: active ? COLORS.accent : COLORS.surface, border: `1px solid ${active ? COLORS.accent : COLORS.line}`, borderRadius: 8, padding: "10px 8px", color: active ? COLORS.onAccent : COLORS.text, fontSize: 12, textAlign: "center", lineHeight: 1.25 }}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
           <button
             onClick={onRemoveExercise}
             style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "transparent", border: `1px solid ${COLORS.bad}`, borderRadius: 8, padding: "8px 0", color: COLORS.bad, fontSize: 12.5, fontFamily: "'Oswald', sans-serif", textTransform: "uppercase" }}
           >
             <Trash2 size={13} /> Delete Exercise
           </button>
+        </div>
+      )}
+
+      {showMethodPicker && (
+        <div data-testid={`ways-${ex.id}`} role="radiogroup" aria-label="How you do this exercise" style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "6px 0 10px" }}>
+          {methodOptions.map((opt) => {
+            const active = method === opt;
+            return (
+              <button
+                key={opt}
+                role="radio"
+                aria-checked={active}
+                data-testid={`way-${ex.id}`}
+                onClick={() => !active && onMetaChange(ex.id, "method", opt)}
+                style={{ minHeight: 36, padding: "5px 11px", borderRadius: 999, border: `1px solid ${active ? COLORS.accent : COLORS.line}`, background: active ? COLORS.accent : COLORS.surfaceRaised, color: active ? COLORS.onAccent : COLORS.text, fontSize: 12 }}
+              >
+                {opt}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -402,9 +450,32 @@ export function ExerciseCard({
         </div>
       )}
 
-      {ex.targetSets && ex.targetReps && (
-        <div data-testid="target-hint" style={{ color: COLORS.accent, fontSize: 12, lineHeight: 1.4, marginTop: 6, marginBottom: 8, fontFamily: "'JetBrains Mono', monospace" }}>
-          Target: {ex.targetSets} × {ex.targetReps}{ex.targetReps === 1 ? " (hold 30 to 45 seconds)" : ""}
+      {isLoggable && (
+        <div data-testid="target-hint" style={{ marginTop: 6, marginBottom: 8 }}>
+          {range || (ex.targetSets && ex.targetReps) ? (
+            <button onClick={() => setRangeOpen((v) => !v)} style={{ color: COLORS.accent, fontSize: 12, lineHeight: 1.4, fontFamily: "'JetBrains Mono', monospace", textAlign: "left", minHeight: 32 }}>
+              Target: {ex.targetSets ? `${ex.targetSets} × ` : ""}{range ? rangeText(range) : ex.targetReps}{ex.targetReps === 1 && !range ? " (hold 30 to 45 seconds)" : ""}
+            </button>
+          ) : (
+            <button data-testid="target-add" onClick={() => setRangeOpen((v) => !v)} style={{ color: COLORS.textDim, fontSize: 11.5, minHeight: 32 }}>
+              + Set a target rep range
+            </button>
+          )}
+          {hint && (
+            <div data-testid="target-tip" style={{ color: hint.kind === "add" ? COLORS.ok : COLORS.textDim, fontSize: 11.5, lineHeight: 1.4 }}>
+              {hint.text}
+            </div>
+          )}
+          {rangeOpen && (
+            <RangeEditor
+              range={range}
+              onChange={(r) => {
+                onMetaChange(ex.id, "repLow", r ? r.low : null);
+                onMetaChange(ex.id, "repHigh", r ? r.high : null);
+              }}
+              onDone={() => setRangeOpen(false)}
+            />
+          )}
         </div>
       )}
 
@@ -555,7 +626,19 @@ export function ExerciseCard({
         )
       )}
 
-      {showWarmupBlock && (
+      {feeler && (
+        <div data-testid="feeler-set" style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: "8px 10px", marginBottom: 12 }}>
+          <div style={{ color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>
+            One warm-up set
+          </div>
+          <div style={{ color: COLORS.text, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" }}>
+            {feeler.placeholder ? `50% of your working weight × ${feeler.reps}` : `${feeler.weight}${settings.weightUnit} × ${feeler.reps}`}
+          </div>
+          <div style={{ color: COLORS.textDim, fontSize: 11, marginTop: 3 }}>About half your working weight. Move well and do not go near failure.</div>
+        </div>
+      )}
+
+      {showWarmupBlock && !rampTooLight && (
         <div style={{ background: COLORS.surfaceRaised, borderRadius: 8, padding: "8px 10px", marginBottom: 12 }}>
           <div style={{ color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 1, textTransform: "uppercase", marginBottom: 6 }}>
             Suggested Warm-Up

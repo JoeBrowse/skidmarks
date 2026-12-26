@@ -1,6 +1,6 @@
-import { EXERCISES, SECONDARY_MUSCLES, ALL_EXERCISES_BY_ID, SHIPPED_EXERCISE_BY_ID, SHIPPED_SECONDARY_MUSCLES, SHIPPED_MUSCLE_BY_ID } from "../data/exercises.js";
+import { EXERCISES, SECONDARY_MUSCLES, ALL_EXERCISES_BY_ID, SHIPPED_EXERCISE_BY_ID, SHIPPED_SECONDARY_MUSCLES, SHIPPED_MUSCLE_BY_ID, SHIPPED_ORDER } from "../data/exercises.js";
 import { muscleOfExerciseId } from "./exercises.js";
-import { safeGet, safeSet } from "./storage.js";
+import { safeGet, safeSet, safeDelete } from "./storage.js";
 
 export function slugify(name) {
   return name
@@ -369,4 +369,58 @@ export async function deleteCustomExercise(id, muscle) {
   const prev = (await safeGet("custom-exercises")) || [];
   await safeSet("custom-exercises", prev.filter((e) => e.id !== id));
   await saveMuscleOrder(muscle);
+}
+
+/* ---------------------------------------------------------------
+   ADDED EXERCISES AND RESTORE (version 2.11)
+
+   addedExercises(): the exercises that the user added, by muscle.
+
+   restoreStockDatabase(): puts the stock database back. It reverts
+   every edit to a built-in exercise, shows every removed exercise
+   again, and puts back the shipped order of each muscle. The user's
+   added exercises stay (at the end of their muscle), and so does every
+   logged set: history keys off the id, and no id changes. Paused
+   exercises stay paused: that is a choice about suggestions, not a
+   change to the database.
+--------------------------------------------------------------- */
+
+export function addedExercises() {
+  const out = [];
+  for (const [muscle, list] of Object.entries(EXERCISES)) {
+    if (muscle === "Mobility") continue;
+    for (const e of list) if (e.custom) out.push({ ...e, muscle });
+  }
+  return out;
+}
+
+/* What a restore would change: { edited, removed, reordered }. */
+export function stockDifferences() {
+  const edited = Object.keys(EXERCISE_EDITS).filter((id) => SHIPPED_EXERCISE_BY_ID[id]);
+  const removed = [...HIDDEN_EXERCISE_IDS].filter((id) => SHIPPED_EXERCISE_BY_ID[id]);
+  const reordered = Object.keys(SHIPPED_ORDER).filter((m) => {
+    const now = (EXERCISES[m] || []).filter((e) => !e.custom).map((e) => e.id);
+    return now.join("|") !== SHIPPED_ORDER[m].filter((id) => now.includes(id)).join("|");
+  });
+  return { edited, removed, reordered };
+}
+
+export async function restoreStockDatabase() {
+  for (const id of Object.keys(EXERCISE_EDITS)) {
+    if (SHIPPED_EXERCISE_BY_ID[id]) await revertExerciseEdit(id);
+  }
+  for (const id of [...HIDDEN_EXERCISE_IDS]) if (SHIPPED_EXERCISE_BY_ID[id]) HIDDEN_EXERCISE_IDS.delete(id);
+  await safeSet("hidden-exercises", [...HIDDEN_EXERCISE_IDS]);
+  for (const [muscle, ids] of Object.entries(SHIPPED_ORDER)) {
+    const list = EXERCISES[muscle] || [];
+    const byId = new Map(list.map((e) => [e.id, e]));
+    const stock = ids.map((id) => byId.get(id)).filter(Boolean);
+    const rest = list.filter((e) => !ids.includes(e.id));
+    EXERCISES[muscle] = [...stock, ...rest];
+  }
+  MANUAL_ORDER_MUSCLES.clear();
+  await safeDelete("exercise-order-manual");
+  await safeDelete("exercise-order");
+  const custom = addedExercises();
+  for (const m of new Set(custom.map((e) => e.muscle))) await saveMuscleOrder(m);
 }

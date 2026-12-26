@@ -1,4 +1,4 @@
-import { EXERCISES, EXERCISE_ALIASES, SECONDARY_MUSCLES, CALISTHENIC_LOADING_BY_ID, EXERCISE_METHODS, MACHINE_METHODS, CABLE_GRIPS, CABLE_GRIPS_GENERIC, ALWAYS_CABLE_IDS, ALWAYS_MACHINE_IDS } from "../data/exercises.js";
+import { EXERCISES, EXERCISE_ALIASES, SECONDARY_MUSCLES, CALISTHENIC_LOADING_BY_ID, EXERCISE_METHODS, MACHINE_METHODS, CABLE_GRIPS, CABLE_GRIPS_GENERIC, ALWAYS_CABLE_IDS, ALWAYS_MACHINE_IDS, VARIANT_NAMES, METHOD_KIND, METHOD_KIND_BY_ID, SHIPPED_EXERCISE_BY_ID } from "../data/exercises.js";
 
 // True when a query matches the exercise's name or any of its aliases. One
 // place, so every search box behaves the same way.
@@ -6,7 +6,56 @@ export function exerciseMatchesQuery(ex, q) {
   const query = String(q || "").trim().toLowerCase();
   if (!query) return true;
   if (ex.name.toLowerCase().includes(query)) return true;
+  if (matchingMethods(ex, query).length) return true;
   return (EXERCISE_ALIASES[ex.id] || []).some((a) => a.includes(query));
+}
+
+/* ---------------------------------------------------------------
+   VARIATIONS (version 2.11)
+
+   One exercise (one id, one history) can be done in several ways: the
+   methods. Each method has a full name, for example "Incline Dumbbell
+   Press". The picker shows the exercise once and the methods as
+   bubbles. The workout shows the full name, and a tap on a bubble
+   changes the method when the machine is not free.
+--------------------------------------------------------------- */
+
+/* The full name of one way to do an exercise. */
+export function variantName(ex, method) {
+  if (!ex) return "";
+  if (!method) return ex.name;
+  // Bodyweight is the plain movement: "Plank", not "Bodyweight Plank".
+  if (method === "Bodyweight" && isCalisthenic(ex.id)) return ex.name;
+  const names = VARIANT_NAMES[ex.id];
+  // A user who renamed the exercise sees their own name, with the method.
+  const shipped = SHIPPED_EXERCISE_BY_ID[ex.id];
+  if (names && names[method] && !ex.custom && shipped && shipped.name === ex.name) return names[method];
+  const list = methodsFor(ex.id);
+  if (!list.includes(method)) return ex.name;
+  return `${method} ${ex.name}`;
+}
+
+/* The name to show: the full name of the chosen method, or of the
+   default method when the exercise has a choice. */
+export function exerciseDisplayName(ex, method) {
+  if (!ex) return "";
+  const chosen = method || (hasMethodChoice(ex.id) ? defaultMethodFor(ex.id) : null);
+  return variantName(ex, chosen);
+}
+
+/* The methods whose full name contains the search text. */
+export function matchingMethods(ex, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q || !ex) return [];
+  return methodsFor(ex.id).filter((m) => variantName(ex, m).toLowerCase().includes(q) || m.toLowerCase().includes(q));
+}
+
+/* What a method puts the load on: "cable", "machine", "free" or null. */
+export function methodKind(id, method) {
+  if (!method) return null;
+  const byId = METHOD_KIND_BY_ID[id];
+  if (byId && byId[method]) return byId[method];
+  return METHOD_KIND[method] || null;
 }
 
 // The loadings offered for a bodyweight movement, or null for everything
@@ -128,8 +177,10 @@ export function normaliseMethod(method) {
 export function isCableExercise(ex, method) {
   if (!ex) return false;
   if (ex.mechanism === "cable") return true; // custom exercises can opt in
-  if (ALWAYS_CABLE_IDS.has(ex.id)) return true;
   const chosen = method || defaultMethodFor(ex.id);
+  const kind = methodKind(ex.id, chosen);
+  if (kind) return kind === "cable";
+  if (ALWAYS_CABLE_IDS.has(ex.id)) return true;
   return chosen === "Cable";
 }
 
@@ -144,9 +195,11 @@ export function getCableGrips(ex) {
 export function isMachineExercise(ex, method) {
   if (!ex) return false;
   if (ex.mechanism === "machine") return true; // custom exercises can opt in
-  if (ALWAYS_MACHINE_IDS.has(ex.id)) return true;
   if (isCableExercise(ex, method)) return true;
   const chosen = method || defaultMethodFor(ex.id);
+  const kind = methodKind(ex.id, chosen);
+  if (kind) return kind === "machine";
+  if (ALWAYS_MACHINE_IDS.has(ex.id)) return true;
   return !!chosen && MACHINE_METHODS.has(chosen);
 }
 

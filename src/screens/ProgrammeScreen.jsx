@@ -4,6 +4,7 @@ import { programmeNextIndex, programmePlanned, programmeCompleted, programmeWeek
 import { reorderByType } from "../lib/workoutBuilder.js";
 import { COLORS } from "../theme.js";
 import { ExerciseSearchPicker } from "../components/ExercisePicker.jsx";
+import { ProgrammeExerciseInfo } from "../components/ProgrammeExerciseEditor.jsx";
 import { TopBar } from "../components/TopBar.jsx";
 
 export function ProgrammeScreen({ programme: programmeProp, onBack, onStartDay, onFinishProgramme, onViewStats, onProgrammeChange }) {
@@ -47,12 +48,15 @@ export function ProgrammeScreen({ programme: programmeProp, onBack, onStartDay, 
   const removeExercise = (dayKey, exId) =>
     updateDay(dayKey, (list) => (list.length > 1 ? list.filter((e) => e.id !== exId) : list));
 
-  const addExercise = (dayKey, ex, muscle) =>
+  const addExercise = (dayKey, ex, muscle, way) =>
     updateDay(dayKey, (list) =>
       list.some((e) => e.id === ex.id)
         ? list
-        : reorderByType([...list, { id: ex.id, name: ex.name, muscle, type: ex.type }]),
+        : reorderByType([...list, { id: ex.id, name: ex.name, muscle, type: ex.type, ...(way ? { method: way } : {}) }]),
     );
+  // Version 2.11: change the way, the sets or the rep range of one exercise.
+  const patchExercise = (dayKey, exId, patch) =>
+    updateDay(dayKey, (list) => list.map((e) => (e.id === exId ? { ...e, ...patch } : e)));
 
   // The order of a day is the order you train it in, and the builder and the
   // live workout both already let you set it. This screen was the one place
@@ -197,10 +201,7 @@ export function ProgrammeScreen({ programme: programmeProp, onBack, onStartDay, 
                           <ChevronDown size={13} />
                         </button>
                       </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ color: COLORS.text, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ex.name}</div>
-                        <div style={{ color: COLORS.textDim, fontSize: 11 }}>{ex.muscle}</div>
-                      </div>
+                      <ProgrammeExerciseInfo ex={ex} onPatch={(patch) => patchExercise(day.key, ex.id, patch)} />
                       {/* A day with nothing in it would start an empty
                           workout, so the last exercise cannot be removed —
                           swap it instead by adding the replacement first. */}
@@ -230,7 +231,7 @@ export function ProgrammeScreen({ programme: programmeProp, onBack, onStartDay, 
                         surface={COLORS.surface}
                         maxHeight={300}
                         excludeIds={new Set(day.exercises.map((e) => e.id))}
-                        onAdd={(ex, m) => addExercise(day.key, ex, m)}
+                        onAdd={(ex, m, way) => addExercise(day.key, ex, m, way)}
                       />
                     </div>
                   ) : (

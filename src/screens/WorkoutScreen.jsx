@@ -21,6 +21,22 @@ import { RestTimer } from "../components/RestTimer.jsx";
 import { TopBar } from "../components/TopBar.jsx";
 import { markGymSession } from "../plan/planState.js";
 import { LegCheckCard } from "../components/LegCheckCard.jsx";
+import { REP_TARGETS_KEY, normaliseRange } from "../lib/repRange.js";
+
+// Version 2.11: the rep range of an exercise, kept for the next workout.
+// The two fields arrive one after the other, so the write is queued.
+let repTargetQueue = Promise.resolve();
+function rememberRepTarget(exId, field, value) {
+  repTargetQueue = repTargetQueue.then(async () => {
+    const all = (await safeGet(REP_TARGETS_KEY)) || {};
+    const cur = all[exId] || {};
+    const next = { low: field === "repLow" ? value : cur.low, high: field === "repHigh" ? value : cur.high };
+    const r = normaliseRange(next.low, next.high);
+    if (value == null || !r) delete all[exId];
+    else all[exId] = r;
+    await safeSet(REP_TARGETS_KEY, all);
+  }).catch(() => {});
+}
 
 export function WorkoutScreen({ split, selection, presetExercises, presetSupersets, resumeData, settings, appendMobility, programmeCtx, onBack, onFinish }) {
   const isAdvanced = settings.appMode === "advanced";
@@ -110,7 +126,7 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
         ? presetExercises
             .map((pe) => {
               const full = ALL_EXERCISES_BY_ID[pe.id];
-              return full ? { ...full, muscle: pe.muscle, method: pe.method || undefined, targetSets: pe.sets || undefined, targetReps: pe.reps || undefined } : null;
+              return full ? { ...full, muscle: pe.muscle, method: pe.method || undefined, targetSets: pe.sets || undefined, targetReps: pe.reps || undefined, targetRepLow: pe.repLow || undefined, targetRepHigh: pe.repHigh || undefined } : null;
             })
             .filter(Boolean)
         : buildWorkout(split, selection, settings.randomizeSelection);
@@ -137,6 +153,13 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
       if (!resumeData) {
         const seeded = {};
         list.forEach((ex) => { if (ex.method) seeded[ex.id] = { method: ex.method }; });
+        // Version 2.11: a rep range set in an earlier free workout comes
+        // back. A programme range wins, because it is on the exercise.
+        const targets = (await safeGet(REP_TARGETS_KEY)) || {};
+        list.forEach((ex) => {
+          const t = targets[ex.id];
+          if (t && !ex.targetRepLow && !ex.targetReps) seeded[ex.id] = { ...(seeded[ex.id] || {}), repLow: t.low, repHigh: t.high };
+        });
         if (Object.keys(seeded).length) setMeta((prev) => ({ ...seeded, ...prev }));
       }
       setSets(
@@ -246,6 +269,8 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
 
   const onMetaChange = useCallback((exId, field, value) => {
     setMeta((prev) => ({ ...prev, [exId]: { ...prev[exId], [field]: value } }));
+    // Version 2.11: keep the rep range of each exercise for next time.
+    if (field === "repLow" || field === "repHigh") rememberRepTarget(exId, field, value);
   }, []);
 
   // A dropset lives inside a set: after the main set you drop the load and rep
@@ -325,8 +350,10 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
     setSupersets((prev) => prev.filter((g) => g.id !== groupId));
   }
 
-  async function addExerciseMidWorkout(ex) {
+  async function addExerciseMidWorkout(ex, way) {
     setExercises((prev) => reorderByType([...prev, ex]));
+    // Version 2.11: the way picked in the bubbles (for example Dumbbell).
+    if (way) setMeta((prev) => ({ ...prev, [ex.id]: { ...prev[ex.id], method: way } }));
     setSets((prev) => ({ ...prev, [ex.id]: prev[ex.id] || blankSets(settingsRef.current) }));
     const hist = await safeGet(`ex-history:${ex.id}`);
     setHistory((prev) => ({ ...prev, [ex.id]: hist || [] }));
@@ -762,7 +789,7 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
                 </div>
                 <ExerciseSearchPicker
                   excludeIds={addedIds}
-                  onAdd={(ex, m) => addExerciseMidWorkout({ ...ex, muscle: m })}
+                  onAdd={(ex, m, way) => addExerciseMidWorkout({ ...ex, muscle: m }, way)}
                 />
               </div>
             )}

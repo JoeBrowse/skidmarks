@@ -1,5 +1,6 @@
 import { capPlugin } from "./backup.js";
-import { formatSet } from "./exercises.js";
+import { formatSet, exerciseDisplayName } from "./exercises.js";
+import { ALL_EXERCISES_BY_ID } from "../data/exercises.js";
 
 /* ---------------------------------------------------------------
    SHARING A WORKOUT TO STRAVA
@@ -66,8 +67,11 @@ export function stravaSummary(session, unit) {
       // while it was being logged.
       .map((st) => formatSet(st.weight, st.reps, u))
       .join(", ");
-    const how = [ex.method, ex.brand, ex.grip].filter(Boolean).join(" · ");
-    return `${ex.name}${how ? ` (${how})` : ""} — ${sets}`;
+    // Version 2.11: the full name says the way ("Incline Dumbbell Press").
+    const base = ALL_EXERCISES_BY_ID[ex.id];
+    const name = base ? exerciseDisplayName(base, ex.method || null) : ex.name;
+    const how = [ex.brand, ex.grip].filter(Boolean).join(" · ");
+    return `${name}${how ? ` (${how})` : ""} — ${sets}`;
   });
 
   return [head, "", ...lines, "", "Recorded with Skid Marks"].join("\n");

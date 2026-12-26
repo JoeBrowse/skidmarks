@@ -332,7 +332,7 @@ export default function App() {
   function startProgrammeDay(day, programme) {
     setSplit(day.name);
     setSelection({});
-    setPresetExercises(day.exercises.map((e) => ({ id: e.id, muscle: e.muscle, method: e.method || null, sets: e.sets || null, reps: e.reps || null })));
+    setPresetExercises(day.exercises.map((e) => ({ id: e.id, muscle: e.muscle, method: e.method || null, sets: e.sets || null, reps: e.reps || null, repLow: e.repLow || null, repHigh: e.repHigh || null })));
     setPresetSupersets(null);
     setResumeData(null);
     setProgrammeCtx({ programmeId: programme.id, dayKey: day.key, dayName: day.name });
