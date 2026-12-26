@@ -1,16 +1,15 @@
 import { useState, useEffect } from "react";
-import { ChevronRight, Plus, Dumbbell, Clock, History as HistoryIcon, Play, TrendingUp, Trash2, ChevronUp, ChevronDown, Sparkles, User } from "lucide-react";
+import { ChevronRight, Plus, Dumbbell, Clock, History as HistoryIcon, Play, Trash2, ChevronUp, ChevronDown, Sparkles } from "lucide-react";
 import { setHasData } from "../lib/history.js";
 import { programmeNextIndex, programmePlanned, programmeCompleted, programmeWeekNumber, getFinishedProgrammes, deleteFinishedProgramme } from "../lib/programmes.js";
-import { MUSCLE_GROUPS, loadRecoveryMap } from "../lib/recovery.js";
+import { loadRecoveryMap } from "../lib/recovery.js";
 import { safeGet, safeSet, safeDelete } from "../lib/storage.js";
 import { COLORS } from "../theme.js";
-import { ActivityPanel } from "../components/ActivityPanel.jsx";
 import { BodyMap } from "../components/BodyMap.jsx";
 import { FormGauge } from "../components/FormGauge.jsx";
 import { ModeHeader } from "../modes/ModeHeader.jsx";
 import { LiftToday } from "../plan/LiftToday.jsx";
-import { loadSummary, weekStreak, runnerMaxHR } from "../shared/load.js";
+import { loadSummary, runnerMaxHR } from "../shared/load.js";
 import { listActivities, getKey, KEYS } from "../shared/store.js";
 
 export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, onStartTemplate, onResumeWorkout, onViewSettings, onViewSuggested, onViewVolume, onViewStreak, onViewOneRM, onViewExerciseDb, onOpenProgramme, onStartProgrammeDay, onViewProgrammeStats, onNewProgramme, reloadKey, activeProgramme, settings, mode, onModeChange, setupCard }) {
@@ -22,66 +21,40 @@ export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, o
   const [recentSessions, setRecentSessions] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [unfinished, setUnfinished] = useState(null);
-  const [weeklyVolume, setWeeklyVolume] = useState({});
-  const [streak, setStreak] = useState(0);
-  const [goalCount, setGoalCount] = useState(0);
-  const [bodyweight, setBodyweight] = useState(null);
   const [finishedProgrammes, setFinishedProgrammes] = useState([]);
   const [showFinished, setShowFinished] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   // Bumped when an activity is logged or deleted, so the readiness map
   // redraws without a full screen reload.
-  const [activityTick, setActivityTick] = useState(0);
   const [form, setForm] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const muscles = MUSCLE_GROUPS;
       const hist = (await safeGet("workout-history")) || [];
       const tpls = (await safeGet("templates")) || [];
       const snapshot = await safeGet("in-progress-workout");
-      const savedGoals = (await safeGet("1rm-goals")) || {};
-      const bw = await safeGet("bodyweight");
       const finished = await getFinishedProgrammes();
       if (cancelled) return;
-      setBodyweight(bw || null);
       setFinishedProgrammes([...finished].reverse());
       const map = await loadRecoveryMap();
       setDates(map);
-      // One list for the Form gauge and the week streak (src/shared/).
+      // One list for the Form gauge (src/shared/).
       const everything = await listActivities(settings);
       setForm(loadSummary(everything, { settings, maxHR: await runnerMaxHR() }));
-      setStreak(weekStreak(everything));
       setRecentSessions([...hist].reverse().slice(0, 3));
       setTemplates(tpls);
-      setGoalCount(Object.keys(savedGoals).length);
       const hasEnteredData =
         snapshot && snapshot.exercises && snapshot.exercises.length > 0 &&
         Object.values(snapshot.sets || {}).some((setList) => setList.some(setHasData));
       setUnfinished(hasEnteredData ? snapshot : null);
-
-      const cutoff = new Date();
-      cutoff.setHours(0, 0, 0, 0);
-      cutoff.setDate(cutoff.getDate() - 6);
-      const volMap = {};
-      muscles.forEach((m) => (volMap[m] = 0));
-      hist.forEach((session) => {
-        const d = new Date(session.date);
-        if (d < cutoff) return;
-        session.exercises.forEach((ex) => {
-          if (volMap[ex.muscle] !== undefined) volMap[ex.muscle] += ex.sets.length;
-        });
-      });
-      setWeeklyVolume(volMap);
-
       setLoading(false);
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, activityTick]);
+  }, [reloadKey]);
 
   async function discardUnfinished() {
     await safeDelete("in-progress-workout");
@@ -353,50 +326,22 @@ export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, o
         )}
       </div>
 
+      {/* Version 2.11.3: the stats and the cardio log are on Home now.
+          The exercise database stays here, because it is a Lift tool. */}
       <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 24, marginBottom: 24 }}>
-        <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: 16, textTransform: "uppercase", letterSpacing: 0.5, color: COLORS.text, marginBottom: 12 }}>
-          Stats
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {(() => {
-            const tileStyle = { width: "calc(50% - 5px)", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 14, textAlign: "left" };
-            const valStyle = { color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 22, lineHeight: 1 };
-            const labelStyle = { color: COLORS.textDim, fontSize: 10.5, fontFamily: "'Oswald', sans-serif", letterSpacing: 0.5, textTransform: "uppercase", marginTop: 6 };
-            const totalSets = Object.values(weeklyVolume).reduce((a, b) => a + b, 0);
-            const tiles = [
-              { key: "info", onClick: onViewPB, value: bodyweight ? `${bodyweight.value}${bodyweight.unit}` : "—", label: "Personal Info", icon: <User size={13} color={COLORS.accent} /> },
-              { key: "vol", onClick: onViewVolume, value: totalSets, label: "Sets This Week", icon: <Dumbbell size={13} color={COLORS.accent} /> },
-              { key: "streak", onClick: onViewStreak, value: streak, label: "Week Streak", icon: <Clock size={13} color={COLORS.accent} /> },
-              { key: "goals", onClick: onViewOneRM, value: goalCount, label: "1RM Goals", icon: <TrendingUp size={13} color={COLORS.accent} /> },
-            ];
-            return tiles.map((t) => (
-              <button key={t.key} onClick={t.onClick} style={tileStyle}>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 8 }}>{t.icon}</div>
-                <div style={valStyle}>{loading ? "–" : t.value}</div>
-                <div style={labelStyle}>{t.label}</div>
-              </button>
-            ));
-          })()}
-          {[
-            { key: "progress", onClick: onViewProgress, label: "Progress Charts", icon: <TrendingUp size={14} color={COLORS.accent} /> },
-            { key: "exdb", onClick: onViewExerciseDb, label: "Exercise Database", icon: <Dumbbell size={14} color={COLORS.accent} /> },
-          ].map((t) => (
-            <button
-              key={t.key}
-              onClick={t.onClick}
-              style={{ background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "13px 14px", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
-            >
-              <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                {t.icon}
-                <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 13, textTransform: "uppercase", lineHeight: 1.2 }}>{t.label}</span>
-              </span>
-              <ChevronRight size={15} color={COLORS.textDim} style={{ flexShrink: 0 }} />
-            </button>
-          ))}
-        </div>
+        <button
+          data-testid="lift-exercise-db"
+          onClick={onViewExerciseDb}
+          style={{ width: "100%", background: COLORS.surface, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "13px 14px", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+            <Dumbbell size={14} color={COLORS.accent} />
+            <span style={{ color: COLORS.text, fontFamily: "'Oswald', sans-serif", fontSize: 13, textTransform: "uppercase", lineHeight: 1.2 }}>Exercise Database</span>
+          </span>
+          <ChevronRight size={15} color={COLORS.textDim} style={{ flexShrink: 0 }} />
+        </button>
+        <div style={{ color: COLORS.textDim, fontSize: 12, marginTop: 8, textAlign: "center" }}>Stats and the cardio log are on Home.</div>
       </div>
-
-      <ActivityPanel onChanged={() => setActivityTick((n) => n + 1)} />
     </div>
   );
 }

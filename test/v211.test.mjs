@@ -162,3 +162,13 @@ test('2.11.2: run log number boxes', async () => {
   const src = readFileSync(new URL('../src/plan/QuickLog.jsx', import.meta.url), 'utf8');
   assert.ok(!/type="range"|<Slider/.test(src));
 });
+
+test('2.11.3: stats and the cardio log are on Home, not on the Lift home', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const plan = read('../src/plan/PlanHome.jsx');
+  const lift = read('../src/screens/HomeScreen.jsx');
+  assert.ok(plan.includes('<StatsPanel') && plan.includes('<ActivityPanel'));
+  assert.ok(!lift.includes('<ActivityPanel') && !lift.includes('Week Streak'));
+  assert.ok(lift.includes('lift-exercise-db'));
+});
