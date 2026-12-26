@@ -137,3 +137,28 @@ test('2.11.1: the new programme screen has Guided (beta), Preset and Custom', as
   assert.ok(!step0.includes('COLORS.accent'), 'Guided is not outlined in the accent colour');
   assert.ok(step0.includes('programme-preset-list') && step0.includes('programme-custom'));
 });
+
+test('2.11.2: run log number boxes', async () => {
+  const { stepperText, holdStep, stepValue, parseTyped } = await import('../src/plan/quickLog.js');
+  assert.equal(stepperText('dist', 5), '5.0');
+  assert.equal(stepperText('dist', 5.25), '5.25');
+  assert.equal(stepperText('time', 1800), '30:00');
+  assert.equal(stepperText('time', 6000), '1:40:00');
+  assert.equal(stepperText('int', 7), '7');
+  assert.equal(stepValue(5, 0.1, 1, 0.1, 160), 5.1);
+  assert.equal(stepValue(5.0, 0.1, -1, 0.1, 160), 4.9);
+  assert.equal(stepValue(1800, 1, 1, 1, 86400), 1801);
+  assert.equal(stepValue(0.1, 0.1, -1, 0.1, 160), 0.1);
+  assert.equal(holdStep('time', 1, 500), 1);
+  assert.equal(holdStep('time', 1, 2000), 10);
+  assert.equal(holdStep('time', 1, 5000), 60);
+  assert.equal(holdStep('dist', 0.1, 5000), 1);
+  assert.equal(holdStep('int', 1, 9000), 1);
+  // What the user types round-trips through the box text.
+  assert.equal(parseTyped('time', stepperText('time', 1745)), 1745);
+  assert.equal(parseTyped('dist', stepperText('dist', 12.3)), 12.3);
+  // The quick log has no slider.
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/plan/QuickLog.jsx', import.meta.url), 'utf8');
+  assert.ok(!/type="range"|<Slider/.test(src));
+});
