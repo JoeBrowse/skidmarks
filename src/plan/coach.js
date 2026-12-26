@@ -131,3 +131,14 @@ function nextLine(next, label) {
   if (next.kind === "run") return `Next: ${String(next.run.title || "run").toLowerCase()} on ${day}.`;
   return `Next: ${sessionName(next.gym, label)} on ${day}.`;
 }
+
+/* Version 2.9: the week has no fixed days, so the headline comes from
+   the muscle map only. Information only: it cannot predict injury. */
+export function readyMessage(groups) {
+  const legs = legsStage(groups);
+  const upperRed = groups.red.filter((l) => l !== "Legs");
+  if (legs === "red") return { headline: "Easy day for the legs", lines: ["Your legs are still recovering. An easy run or an upper-body session is a good choice."], kind: "legs-red" };
+  if (legs === "amber") return { headline: "Legs almost ready", lines: ["Keep any run easy today. Upper body is ready for work."], kind: "legs-amber" };
+  if (upperRed.length) return { headline: "Legs are ready", lines: [`${listWords(upperRed)} still ${upperRed.length === 1 ? "recovers" : "recover"}. A run or a leg session is a good choice.`], kind: "upper-red" };
+  return { headline: "Ready to train", lines: ["Every muscle is ready. Train on any day that suits you."], kind: "ready" };
+}

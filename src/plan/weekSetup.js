@@ -134,10 +134,14 @@ export function toMasterRecord(week, answers, prev = {}) {
     doubleDays: use === "both" && answers.doubles ? (w.doubles || []).filter((d) => runDays.includes(d.day) && gymDays.some((g) => g.day === d.day)) : [],
     use,
     priority: use === "both" ? pick(answers.priority, PRIORITIES, "equal") : use === "lift" ? "lift" : "run",
-    liftSplit: usesLift(use) ? w.split || splitFor(gymDays.length, answers.priority) : null,
+    liftSplit: usesLift(use) ? w.split || (gymDays.length ? splitFor(gymDays.length, answers.priority) : null) : null,
     availableDays: sortDays(answers.availableDays),
     runCount: usesRun(use) ? runDays.length : 0,
-    liftCount: usesLift(use) ? gymDays.length : 0,
+    liftCount: usesLift(use) ? (Number.isFinite(Number(w.liftPerWeek)) && w.liftPerWeek > 0 ? Math.round(w.liftPerWeek) : gymDays.length) : 0,
+    // Version 2.9: days a week, not fixed days.
+    runPerWeek: usesRun(use) ? runDays.length : 0,
+    liftPerWeek: usesLift(use) ? (Number.isFinite(Number(w.liftPerWeek)) ? Number(w.liftPerWeek) : gymDays.length) : 0,
+    liftRolling: usesLift(use) ? w.rolling || null : null,
     liftProgramme: usesLift(use) && answers.programme ? answers.programme : (prev && prev.liftProgramme) || null,
   };
 }
@@ -267,8 +271,10 @@ export const SPLIT_LABEL = { full: "Full body", "upper-lower-upper": "Upper, low
 /* The GuidedProgrammeWizard pre-fill from the level and the master week. */
 export function guidedPrefill(master, level) {
   const m = master || {};
-  const sessions = Array.isArray(m.gymDays) ? m.gymDays.length : 0;
-  const split = m.liftSplit && SPLIT_PRESET[m.liftSplit] ? m.liftSplit : sessions ? splitFor(sessions, m.priority) : null;
+  const rolling = ROLLING.find((r) => r.id === m.liftRolling);
+  const sessions = Array.isArray(m.gymDays) && m.gymDays.length ? m.gymDays.length : rolling ? rolling.on : Number(m.liftPerWeek) > 0 ? Math.round(Number(m.liftPerWeek)) : 0;
+  const ROLLING_SPLIT = { "1-1": "full", "2-1": "upper-lower", "3-1": "ppl" };
+  const split = m.liftSplit && SPLIT_PRESET[m.liftSplit] ? m.liftSplit : rolling ? ROLLING_SPLIT[rolling.id] : sessions ? splitFor(sessions, m.priority) : null;
   return {
     experience: LIFT_LEVEL_EXPERIENCE[level] || "new",
     presetKey: split ? SPLIT_PRESET[split] : null,
@@ -419,5 +425,120 @@ export function picksToAnswers(picks, profile = {}) {
     liftLevel: pick(profile && profile.liftLevel, LIFT_LEVELS, "intermediate"),
     longRunDay: Number.isInteger(p.longRunDay) ? p.longRunDay : undefined,
     programme: pick(p.programme, PROGRAMME_IDS, "full"),
+  };
+}
+
+/* ---------- Your week from days per week (version 2.9) ----------
+   The user says how often, not which days:
+     - lift: 1 to 7 days a week, or "rolling" (a repeating cycle that is
+       not tied to the weekdays, for example upper, lower, rest).
+     - run: 1 to 7 days a week.
+   There is no programme pick. The user sets the programme in Lift (their
+   own, or a preset). There is no long-run day pick and no day plan on
+   screen: the app logs what the user does and checks real readiness.
+
+   The run plan still needs weekdays inside the engine (for the weekly
+   build-up and its safety rules). runPattern() gives a fixed, well spaced
+   set of days. The app does not show these days as orders.
+
+   freq: { use, liftPerWeek: 0..7, rolling: null|'1-1'|'2-1'|'3-1', runPerWeek: 0..7 } */
+
+export const ROLLING = [
+  { id: "1-1", label: "1 on, 1 off", detail: "For example full body every other day.", on: 1, off: 1 },
+  { id: "2-1", label: "2 on, 1 off", detail: "For example upper, lower, rest. Then again.", on: 2, off: 1 },
+  { id: "3-1", label: "3 on, 1 off", detail: "For example push, pull, legs, rest. Then again.", on: 3, off: 1 },
+];
+const ROLLING_IDS = ROLLING.map((r) => r.id);
+
+// Run days for each count, Monday = 1. The long run is at the weekend.
+export const RUN_PATTERNS = {
+  1: { runDays: [6], longRunDay: 6 },
+  2: { runDays: [3, 6], longRunDay: 6 },
+  3: { runDays: [2, 4, 6], longRunDay: 6 },
+  4: { runDays: [2, 4, 6, 0], longRunDay: 0 },
+  5: { runDays: [1, 2, 4, 6, 0], longRunDay: 0 },
+  6: { runDays: [1, 2, 3, 5, 6, 0], longRunDay: 0 },
+  7: { runDays: [1, 2, 3, 4, 5, 6, 0], longRunDay: 0 },
+};
+
+export function runPattern(n) {
+  const k = clampInt(n, 0, 7);
+  return k ? { runDays: RUN_PATTERNS[k].runDays.slice(), longRunDay: RUN_PATTERNS[k].longRunDay } : { runDays: [], longRunDay: null };
+}
+
+/* Lift sessions in an average week (a rolling cycle: on / (on + off) × 7). */
+export function liftPerWeekOf(freq) {
+  const f = freq || {};
+  const r = ROLLING.find((x) => x.id === f.rolling);
+  if (r) return Math.round(((r.on / (r.on + r.off)) * 7) * 10) / 10;
+  return clampInt(f.liftPerWeek, 0, 7);
+}
+
+/* Text for the lift frequency, for example "3 days a week" or "2 on, 1 off". */
+export function liftFreqText(freq) {
+  const r = ROLLING.find((x) => x.id === (freq && freq.rolling));
+  if (r) return `${r.label} (about ${Math.round(liftPerWeekOf(freq))} a week)`;
+  const n = clampInt(freq && freq.liftPerWeek, 0, 7);
+  return `${n} ${n === 1 ? "day" : "days"} a week`;
+}
+
+/* The first answers: the earlier week if there is one, else a simple default. */
+export function defaultFreq(use, prev) {
+  const u = normaliseUse(use) || "both";
+  const m = prev || {};
+  const prevLift = Number.isFinite(Number(m.liftPerWeek)) && Number(m.liftPerWeek) > 0 ? clampInt(m.liftPerWeek, 1, 7) : Array.isArray(m.gymDays) && m.gymDays.length ? m.gymDays.length : null;
+  const prevRun = Number.isFinite(Number(m.runPerWeek)) && Number(m.runPerWeek) > 0 ? clampInt(m.runPerWeek, 1, 7) : Array.isArray(m.runDays) && m.runDays.length ? m.runDays.length : null;
+  return {
+    use: u,
+    liftPerWeek: usesLift(u) ? prevLift || 3 : 0,
+    rolling: usesLift(u) && ROLLING_IDS.includes(m.liftRolling) ? m.liftRolling : null,
+    runPerWeek: usesRun(u) ? prevRun || 3 : 0,
+  };
+}
+
+/* The week record from the answers. Same keys as weekFromPicks, so
+   toMasterRecord can save it. There are no fixed gym days. */
+export function weekFromFreq(freq) {
+  const f = freq || {};
+  const use = normaliseUse(f.use) || "both";
+  const runs = usesRun(use) ? runPattern(f.runPerWeek) : runPattern(0);
+  const rolling = usesLift(use) && ROLLING_IDS.includes(f.rolling) ? f.rolling : null;
+  const liftPerWeek = usesLift(use) ? (rolling ? liftPerWeekOf({ rolling }) : clampInt(f.liftPerWeek, 0, 7)) : 0;
+  const warnings = [];
+  const total = runs.runDays.length + liftPerWeek;
+  if (usesLift(use) && usesRun(use) && total > 7) warnings.push("Some days have a run and a lift. Run first, and wait 6 hours or more before you lift. Keep at least one easy day a week.");
+  if (runs.runDays.length === 7 || (!usesRun(use) && liftPerWeek >= 7)) warnings.push("You train every day. Keep at least one rest day a week.");
+  return {
+    runDays: runs.runDays,
+    longRunDay: runs.longRunDay,
+    gymDays: [],
+    doubles: [],
+    restDays: ALL_DAYS.filter((d) => !runs.runDays.includes(d)),
+    split: null,
+    programme: null,
+    liftPerWeek,
+    rolling,
+    runPerWeek: runs.runDays.length,
+    reasons: [],
+    warnings,
+  };
+}
+
+/* The answers that toMasterRecord and toProfilePatch expect. */
+export function freqToAnswers(freq, profile = {}) {
+  const f = freq || {};
+  const use = normaliseUse(f.use) || "both";
+  const week = weekFromFreq(f);
+  return {
+    use,
+    availableDays: ALL_DAYS.slice(),
+    runDays: week.runDays.length,
+    liftDays: Math.round(week.liftPerWeek),
+    priority: use === "both" ? "equal" : use === "lift" ? "lift" : "run",
+    doubles: false,
+    runLevel: pick(profile && profile.experience, RUN_LEVELS, "some"),
+    liftLevel: pick(profile && profile.liftLevel, LIFT_LEVELS, "intermediate"),
+    longRunDay: week.longRunDay === null ? undefined : week.longRunDay,
+    programme: null,
   };
 }

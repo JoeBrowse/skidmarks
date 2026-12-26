@@ -17,6 +17,33 @@ export function activitySeconds(a) {
   return total > 0 ? total : null;
 }
 
+/* Version 2.9: a run is hard for the muscle map when the effort was very
+   hard (RPE 9 or more) or when its training load (RPE × minutes, the one
+   load model in src/shared/load.js) is big: for example RPE 6 for 75
+   minutes, or RPE 5 for 90 minutes. A long easy run tires the legs too. */
+export const HARD_ACTIVITY_LOAD = 450;
+
+export function activityLoadOf(a) {
+  const secs = activitySeconds(a) || (Number(a && a.durationSec) > 0 ? Number(a.durationSec) : 0);
+  const rpe = Number(a && a.rpe);
+  if (!(secs > 0) || !(rpe > 0)) return 0;
+  return Math.round(rpe * (secs / 60));
+}
+
+/* Light work: a short, easy session (load under 200 and RPE under 7, for
+   example 30 minutes at RPE 6). The muscle map counts it as indirect
+   work, so the legs recover in about a day. */
+export const LIGHT_ACTIVITY_LOAD = 200;
+
+export function isLightActivity(a) {
+  const load = activityLoadOf(a);
+  return load > 0 && load < LIGHT_ACTIVITY_LOAD && Number(a && a.rpe) < 7;
+}
+
+export function isHardActivity(a) {
+  return Number(a && a.rpe) >= HARD_ACTIVITY_RPE || activityLoadOf(a) >= HARD_ACTIVITY_LOAD;
+}
+
 export function formatDuration(totalSeconds) {
   if (!totalSeconds) return "—";
   const h = Math.floor(totalSeconds / 3600);

@@ -15,9 +15,9 @@ import { listActivities, getKey, KEYS } from "../shared/store.js";
 
 export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, onStartTemplate, onResumeWorkout, onViewSettings, onViewSuggested, onViewVolume, onViewStreak, onViewOneRM, onViewExerciseDb, onOpenProgramme, onStartProgrammeDay, onViewProgrammeStats, onNewProgramme, reloadKey, activeProgramme, settings, mode, onModeChange, setupCard }) {
   const [dates, setDates] = useState({});
-  // Version 2.5: the muscle map moved to Plan home for people who use Plan
-  // (running, or both). Lift home keeps it for people who only lift.
-  const [mapOnPlan, setMapOnPlan] = useState(false);
+  // Version 2.9: the muscle map is on Lift home again for everyone (it is
+  // also on Plan home and Run home).
+  const mapOnPlan = false;
   const [loading, setLoading] = useState(true);
   const [recentSessions, setRecentSessions] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -49,8 +49,6 @@ export function HomeScreen({ onStart, onViewHistory, onViewPB, onViewProgress, o
       setFinishedProgrammes([...finished].reverse());
       const map = await loadRecoveryMap();
       setDates(map);
-      const master = await getKey(KEYS.masterPlan, null);
-      setMapOnPlan(!!(master && (master.use === "both" || master.use === "run")));
       // One list for the Form gauge and the week streak (src/shared/).
       const everything = await listActivities(settings);
       setForm(loadSummary(everything, { settings, maxHR: await runnerMaxHR() }));
