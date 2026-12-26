@@ -23,6 +23,15 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.2",
+    released: "2026-12-26",
+    headline: "Log a run: number boxes, no sliders.",
+    items: [
+      { title: "Type or tap", body: "Distance, time and effort are now number boxes. Type a value, or tap − and +. Distance moves 0.1, time moves 1 second and effort moves 1." },
+      { title: "Hold to move faster", body: "Hold − or + to repeat. Time then moves 10 seconds, then 1 minute. Distance then moves 1." },
+    ],
+  },
+  {
     version: "2.11.1",
     released: "2026-12-26",
     headline: "Log a run on any day. Simpler new programme screen.",

@@ -99,3 +99,27 @@ export function dayIso(value, today) {
   if (iso > today) return { error: "The date cannot be in the future." };
   return { iso };
 }
+
+/* Version 2.11.2: number boxes with − and + (no sliders) in the run log.
+   stepperText: the text in the box for a value.
+   holdStep: the step while a button is held down. The step gets bigger
+   after 1.5 s and after 4 s, so a large change does not take long. */
+export function stepperText(kind, v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "";
+  if (kind === "time") {
+    const r = Math.round(n);
+    const h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), s = r % 60;
+    return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+  }
+  if (kind === "int") return String(Math.round(n));
+  const c = Math.round(n * 100);
+  return c % 10 === 0 ? (c / 100).toFixed(1) : (c / 100).toFixed(2);
+}
+
+export function holdStep(kind, step, heldMs) {
+  const s = Number(step);
+  if (kind === "time") return heldMs >= 4000 ? Math.max(s, 60) : heldMs >= 1500 ? Math.max(s, 10) : s;
+  if (kind === "dist") return heldMs >= 4000 ? Math.max(s, 1) : s;
+  return s;
+}

@@ -12,7 +12,7 @@ import { countRunInGuide } from "./logged.js";
 import { typedStart } from "../runui/logRun.js";
 import { quickRunCheck, quickRunResult, initialDay, dayIso } from "./quickLog.js";
 import { effortWord } from "./runStart.js";
-import { Slider } from "./RunStart.jsx";
+import { Stepper } from "./Stepper.jsx";
 import { DayChoice } from "./DayChoice.jsx";
 import { st, oswald, Btn, Chip, Notice } from "./ui.jsx";
 
@@ -32,7 +32,6 @@ import { st, oswald, Btn, Chip, Notice } from "./ui.jsx";
    The values are information only. They cannot predict injury.
 --------------------------------------------------------------- */
 
-const MI = 1.609344;
 
 export function useRecoveryMap(reloadKey) {
   const [dates, setDates] = useState(null);
@@ -136,14 +135,13 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
     );
   }
 
-  const shownKm = units === "mi" ? dist * MI : dist;
   return (
     <div data-testid={testId} style={{ background: COLORS.surface, border: `1px solid ${COLORS.accent}`, borderRadius: 20, padding: 16 }}>
       <div style={{ ...st.title(18), marginBottom: 12 }}>Log a run</div>
-      <Slider label="Distance" testId={`${testId}-dist`} min={0.5} max={units === "mi" ? 26 : 42} step={0.1} value={dist} onChange={setDist} text={engine.fmtKm(shownKm, units)} kind="dist" />
-      <Slider label="Time" testId={`${testId}-time`} min={60} max={5 * 3600} step={15} value={sec} onChange={setSec} text={engine.fmtTime(sec)} kind="time" />
-      <div style={{ ...st.body(), fontSize: 12, marginTop: -8, marginBottom: 12 }}>Pace: {check.ok ? engine.fmtPace(check.sec / check.km, units) : "—"}</div>
-      <Slider label="Effort (RPE)" testId={`${testId}-rpe`} min={1} max={10} step={1} value={rpe} onChange={setRpe} text={`${rpe} · ${effortWord(rpe)}`} kind="int" />
+      {/* Version 2.11.2: number boxes with − and +, no sliders. */}
+      <Stepper label="Distance" testId={`${testId}-dist`} min={0.1} max={units === "mi" ? 100 : 160} step={0.1} value={dist} onChange={setDist} kind="dist" unit={units} />
+      <Stepper label="Time" testId={`${testId}-time`} min={1} max={24 * 3600} step={1} value={sec} onChange={setSec} kind="time" note={`Pace: ${check.ok ? engine.fmtPace(check.sec / check.km, units) : "—"}`} />
+      <Stepper label="Effort (RPE)" testId={`${testId}-rpe`} min={1} max={10} step={1} value={rpe} onChange={setRpe} kind="int" note={effortWord(rpe)} />
       <DayChoice value={day} onChange={(v) => { setDay(v); setError(""); }} testId={`${testId}-day`} />
       {error && <div style={{ ...st.body(), color: COLORS.bad, marginBottom: 8 }}>{error}</div>}
       {!check.ok && !error && <div style={{ ...st.body(), color: COLORS.bad, marginBottom: 8 }}>{check.error}</div>}
