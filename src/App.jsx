@@ -150,8 +150,8 @@ export default function App() {
 
   // First launch (spec v1.1 section 1): FirstOpen saves the master week
   // and run-profile.use. Then the app opens Plan (Both), Run (Running) or
-  // Lift (Lifting). The tour cards replace the Lift feature tour; it
-  // stays in Settings.
+  // Lift (Lifting). First open shows no tour (version 2.8.2). The Lift
+  // feature tour stays in Settings.
   async function finishFirstOpen({ use, appMode }) {
     const nextMode = MODE_FOR_USE[use] || "plan";
     await updateSettings({ ...settings, appMode: appMode === "advanced" ? "advanced" : "simple", mode: nextMode });
