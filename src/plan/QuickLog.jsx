@@ -5,9 +5,10 @@ import * as engine from "../run/engine.js";
 import { saveRun, listActivities, getKey, KEYS } from "../shared/store.js";
 import { loadRecoveryMap } from "../lib/recovery.js";
 import { BodySide } from "../components/BodyMap.jsx";
-import { loadPlanState, markDone, localToday } from "./planState.js";
+import { loadPlanState, localToday } from "./planState.js";
 import { readinessGroups, readinessLines } from "./coach.js";
-import { guideRunFor, weekTally } from "./weekTally.js";
+import { weekTally } from "./weekTally.js";
+import { countRunInGuide } from "./logged.js";
 import { typedStart } from "../runui/logRun.js";
 import { quickRunCheck, quickRunResult } from "./quickLog.js";
 import { effortWord } from "./runStart.js";
@@ -104,14 +105,8 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
     try {
       const iso = engine.addDays(localToday(), dayOff);
       const record = await saveRun({ type: "run", startedAt: typedStart(iso), durationSec: check.sec, km: check.km, rpe, origin: "quick", recordedWith: "quick" });
-      // A guide is optional. When there is one, any run this week counts.
-      try {
-        const state = await loadPlanState();
-        const g = guideRunFor(state.plan, record.date);
-        if (g) await markDone(g.iso, record.id);
-      } catch (e) {
-        /* the run is saved; the guide mark is extra */
-      }
+      // A guide is optional. When there is one, any run this week counts (plan/logged.js).
+      await countRunInGuide(record);
       setDone({ record, ...quickRunResult(record) });
       setOpen(false);
       if (onSaved) onSaved(record);
@@ -146,10 +141,10 @@ export function QuickRunLog({ units = "km", nav, onSaved, startOpen = false, tes
   return (
     <div data-testid={testId} style={{ background: COLORS.surface, border: `1px solid ${COLORS.accent}`, borderRadius: 20, padding: 16 }}>
       <div style={{ ...st.title(18), marginBottom: 12 }}>Log a run</div>
-      <Slider label="Distance" testId={`${testId}-dist`} min={0.5} max={units === "mi" ? 26 : 42} step={0.1} value={dist} onChange={setDist} text={engine.fmtKm(shownKm, units)} />
-      <Slider label="Time" testId={`${testId}-time`} min={60} max={5 * 3600} step={15} value={sec} onChange={setSec} text={engine.fmtTime(sec)} />
+      <Slider label="Distance" testId={`${testId}-dist`} min={0.5} max={units === "mi" ? 26 : 42} step={0.1} value={dist} onChange={setDist} text={engine.fmtKm(shownKm, units)} kind="dist" />
+      <Slider label="Time" testId={`${testId}-time`} min={60} max={5 * 3600} step={15} value={sec} onChange={setSec} text={engine.fmtTime(sec)} kind="time" />
       <div style={{ ...st.body(), fontSize: 12, marginTop: -8, marginBottom: 12 }}>Pace: {check.ok ? engine.fmtPace(check.sec / check.km, units) : "—"}</div>
-      <Slider label="Effort (RPE)" testId={`${testId}-rpe`} min={1} max={10} step={1} value={rpe} onChange={setRpe} text={`${rpe} · ${effortWord(rpe)}`} />
+      <Slider label="Effort (RPE)" testId={`${testId}-rpe`} min={1} max={10} step={1} value={rpe} onChange={setRpe} text={`${rpe} · ${effortWord(rpe)}`} kind="int" />
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
         {DAY_CHIPS.map((d) => (
           <Chip key={d.off} testId={`${testId}-day-${-d.off}`} active={dayOff === d.off} onClick={() => setDayOff(d.off)}>

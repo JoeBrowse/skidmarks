@@ -150,6 +150,11 @@ export const WEB_LIMITS = [
     body: "The Wear OS watch app needs the Android app on the phone to get the plan and to send runs back.",
   },
   {
+    id: "health",
+    title: "No Health Connect",
+    body: "The Health Connect import works only in the Android app. In a browser, export a file from your watch app and import it (Data).",
+  },
+  {
     id: "storage",
     title: "Save backups often",
     body: "Your data stays in this browser on this device. If you clear the browser data, it is gone. Safari can delete the data of a website that is not on the home screen after 7 days without use. Add the app to the home screen and save a backup each week (Settings > Backup).",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloudSun, Download, RefreshCw, Watch } from "lucide-react";
+import { CloudSun, Download, HeartPulse, RefreshCw, Watch } from "lucide-react";
 import { TopBar } from "../../components/TopBar.jsx";
 import { SettingsToggleRow } from "../../components/SettingsToggleRow.jsx";
 import { COLORS } from "../../theme.js";
@@ -8,8 +8,9 @@ import { getIntervalsSettings, maskKey, saveIntervalsSettings, syncIntervals } f
 import { getCachedWeather, getWeather, getWeatherSettings, saveWeatherSettings, validLatLon } from "../weather.js";
 import { exportActivitiesCsv, exportFullBackup, exportLastRunGpx, exportSetsCsv } from "../export.js";
 import { HistoryImport } from "./HistoryImport.jsx";
-import { reportImportedRuns } from "../../plan/unplanned.js";
+import { countRunsInGuide } from "../../plan/logged.js";
 import { isNativeRuntime } from "../../lib/platform.js";
+import { available as hcAvailable, connect as hcConnect, importRuns as hcImportRuns, installHealthConnect, openSettings as hcOpenSettings } from "../healthConnect.js";
 import { WEAR_GUIDE_URL, pullWatchRuns, pushPlanToWatch, watchStatus } from "../wear.js";
 import { body, card, cardTitle, field, fmtInt, legend, mono, primaryBtn, resultBox, resultDetail, resultTitle, secondaryBtn, sectionLabel } from "./dataStyles.js";
 
@@ -79,7 +80,7 @@ function IntervalsCard({ onSynced, reloadKey }) {
       await save();
       const r = await syncIntervals();
       // A run from today or yesterday can change the plan.
-      if (r.records && r.records.length) await reportImportedRuns(r.records);
+      if (r.records && r.records.length) await countRunsInGuide(r.records);
       const lines = [`Added: ${fmtInt(r.added)}`, `Duplicates: ${fmtInt(r.duplicates)}`, `Wellness days: ${fmtInt(r.wellnessDays)}`];
       if (r.skipped.length) lines.push(`Skipped: ${fmtInt(r.skipped.length)}`, ...[...new Set(r.skipped.map((s) => s.reason))]);
       setResult({ ok: true, title: "Sync complete", detail: lines.join("\n") });
@@ -195,6 +196,72 @@ function WatchCard({ onSynced, reloadKey }) {
           docs/wear-os.md
         </a>
       </div>
+      <Result result={result} />
+    </div>
+  );
+}
+
+/* ---------- Health Connect (Android app only; version 2.10) ---------- */
+
+function HealthConnectCard({ onSynced }) {
+  const [ok, setOk] = useState(null); // null while it checks
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    hcAvailable().then((a) => live && setOk(a));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function importNow() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const allowed = await hcConnect();
+      if (!allowed) {
+        setResult({ ok: false, title: "No access", detail: "Skid Marks cannot read your exercise data. Allow \"Exercise\" for Skid Marks in Health Connect, then try again." });
+      } else {
+        const r = await hcImportRuns({ days: 30 });
+        const lines = [`Runs found in the last 30 days: ${fmtInt(r.found)}.`, `New runs saved: ${fmtInt(r.added)}.`];
+        if (r.duplicates) lines.push(`Runs that were already in Skid Marks: ${fmtInt(r.duplicates)}.`);
+        setResult({ ok: true, title: "Import done", detail: lines.join("\n") });
+        if (r.added && onSynced) onSynced();
+      }
+    } catch (e) {
+      setResult({ ok: false, title: "Import failed", detail: String((e && e.message) || e) });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div data-testid="hc-card" style={card()}>
+      <div style={{ ...cardTitle(), display: "flex", alignItems: "center", gap: 8 }}>
+        <HeartPulse size={15} color={COLORS.accent} /> Health Connect
+      </div>
+      <div style={{ ...body(), marginBottom: 10 }}>
+        Get the runs that your watch app or other apps save in Health Connect on this phone. Skid Marks reads only exercise sessions, distance and heart rate. It does not write to Health Connect. Set the effort (RPE) of each run after the import.
+      </div>
+      {ok === false && (
+        <div data-testid="hc-missing" style={{ ...body(), color: COLORS.text, marginBottom: 10 }}>
+          Health Connect is not available on this phone. Android 14 and later have it. On older phones, install the Health Connect app.
+        </div>
+      )}
+      <button data-testid="hc-import" onClick={importNow} disabled={busy || !ok} style={{ ...primaryBtn(busy || !ok), marginBottom: 8 }}>
+        <RefreshCw size={14} /> {busy ? "Working…" : "Import Runs (Last 30 Days)"}
+      </button>
+      {ok === false ? (
+        <button data-testid="hc-install" onClick={() => installHealthConnect()} style={secondaryBtn()}>
+          Get Health Connect
+        </button>
+      ) : (
+        <button data-testid="hc-settings" onClick={() => hcOpenSettings()} disabled={!ok} style={secondaryBtn(!ok)}>
+          Health Connect Settings
+        </button>
+      )}
+      <div style={{ ...body(), fontSize: 11.5, marginTop: 8 }}>Not tested on every phone. Report problems on GitHub.</div>
       <Result result={result} />
     </div>
   );
@@ -445,10 +512,14 @@ export function DataScreen({ nav }) {
       <IntervalsCard onSynced={changed} reloadKey={nav.reloadKey} />
       {/* The watch link needs the Android app (WearBridge plugin). */}
       {isNativeRuntime() && <WatchCard onSynced={changed} reloadKey={nav.reloadKey} />}
-      <div style={card()}>
-        <div style={cardTitle()}>Health Connect and HealthKit</div>
-        <div style={body()}>Not in this version. Export files from your health app or your watch app, and import them above.</div>
-      </div>
+      {isNativeRuntime() ? (
+        <HealthConnectCard onSynced={changed} />
+      ) : (
+        <div data-testid="hc-web" style={card()}>
+          <div style={cardTitle()}>Health Connect</div>
+          <div style={body()}>The Health Connect import works only in the Android app. Here, export files from your watch app and import them above.</div>
+        </div>
+      )}
 
       <WeatherCard reloadKey={nav.reloadKey} />
 

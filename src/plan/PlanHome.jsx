@@ -7,16 +7,18 @@ import { KEYS, getKey, setKey, getRunSettings, setRunSettings, listActivities } 
 import { todayInfoFor, gymLabel, GYM_TYPE_LABEL, saveMasterAndRebuild, ranWithinHours } from "./planState.js";
 import { st, oswald, Card, Label, Btn, Chip, Row, WorkoutShape, StepsList, Notice, LinkRow, WarmupBlock, dayLine, usePlanData, Loading, WEEK_ORDER, DAY_SHORT, DAY_LONG } from "./ui.jsx";
 import { targetMinutesNote } from "./planText.js";
-import { loadTempC, warmupContext } from "../runui/RunHome.jsx";
+import { BETA_ISSUES_URL } from "../runui/RunHome.jsx";
 import { readinessGroups, readyMessage } from "./coach.js";
 import { QuickRunLog, BodyCard, WeekCard, useRecoveryMap } from "./QuickLog.jsx";
 
 /* ---------------------------------------------------------------
-   PLAN HOME (version 2.9)
+   HOME (versions 2.9 and 2.10; the mode id stays "plan")
 
    How ready your body is (from the muscle map), two big buttons (Log a
    run, Log a lift), this week as counts, the body map, and links to
    Your week and the optional running guide. No fixed days.
+   Version 2.10: Run home is gone. Its links (GPS, import, guide weeks,
+   run progress, watch and data) are here.
 --------------------------------------------------------------- */
 
 export const LIFE_CHIPS = [
@@ -234,6 +236,16 @@ function CoachHome({ data, nav, refresh }) {
           )}
         </div>
       )}
+      {runs && !logging && (
+        <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "0 18px", marginTop: -6, marginBottom: 8 }}>
+          <button data-testid="free-run" onClick={() => nav.go("run:record", { mode: "free" })} style={{ minHeight: 44, color: COLORS.accent, fontFamily: oswald, fontSize: 12.5, textTransform: "uppercase", letterSpacing: 0.6 }}>
+            Record with GPS
+          </button>
+          <button data-testid="log-run-free" onClick={() => nav.go("run:log", {})} style={{ minHeight: 44, color: COLORS.accent, fontFamily: oswald, fontSize: 12.5, textTransform: "uppercase", letterSpacing: 0.6 }}>
+            Import a file
+          </button>
+        </div>
+      )}
       <NiggleFollowUp data={data} nav={nav} />
       {hasWeek && <WeekCard reloadKey={reload} settings={nav.settings} units={units} nav={nav} />}
       {showMap && <BodyCard dates={dates} nav={nav} />}
@@ -251,7 +263,21 @@ function CoachHome({ data, nav, refresh }) {
             Guide weeks
           </button>
         )}
+        {runs && (
+          <button data-testid="link-run:progress" onClick={() => nav.go("run:progress", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+            Run progress
+          </button>
+        )}
+        <button data-testid="link-shared:data" onClick={() => nav.go("shared:data", {})} style={{ minHeight: 44, color: COLORS.accent, fontSize: 13 }}>
+          Watch and data
+        </button>
       </div>
+      {runs && (
+        <div data-testid="run-beta" style={{ ...st.body(), fontSize: 11.5, textAlign: "center", marginBottom: 6 }}>
+          The run tools (GPS, the guide, the watch) are in beta. Tell us what does not work on{" "}
+          <a href={BETA_ISSUES_URL} target="_blank" rel="noreferrer" style={{ color: COLORS.accent }}>GitHub</a>.
+        </div>
+      )}
     </>
   );
 }

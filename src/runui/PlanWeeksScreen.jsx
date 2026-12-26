@@ -5,6 +5,7 @@ import { COLORS, hexToRgba } from "../theme.js";
 import { TopBar } from "../components/TopBar.jsx";
 import { listActivities } from "../shared/store.js";
 import { currentPlan } from "../plan/planState.js";
+import { weekLayout } from "../plan/runStart.js";
 import { getProfile, isRunActivity, jargonOn, today, toUnit, unitLabel, unitsOf } from "./runData.js";
 import { Btn, Loading, MONO, OSWALD, Row, S, useWidth } from "./ui.jsx";
 
@@ -14,7 +15,8 @@ import { Btn, Loading, MONO, OSWALD, Row, S, useWidth } from "./ui.jsx";
    Season chart (SVG at real pixel size): planned weekly distance,
    done distance on top, phase bands (Advanced), cutback and taper
    marks, race flags A/B/C, today. Grey bars show the weeks before the
-   plan. Below: every week; a tap opens the master week (plan:week).
+   plan. Below: every week. Version 2.10: a tap opens the week's runs
+   (easy, faster, longer) with no weekdays. The user runs on any day.
 --------------------------------------------------------------- */
 
 const BEFORE_WEEKS = 8;
@@ -155,8 +157,14 @@ function Legend({ color, text }) {
   );
 }
 
+function runsDone(acts, w) {
+  const end = engine.addDays(w.startIso, 6);
+  return acts.filter((a) => isRunActivity(a) && a.date >= w.startIso && a.date <= end).length;
+}
+
 export function PlanWeeksScreen({ nav }) {
   const [data, setData] = useState(null);
+  const [open, setOpen] = useState(null);
   useEffect(() => {
     let live = true;
     Promise.all([currentPlan(), listActivities(nav.settings), getProfile()]).then(([plan, acts, profile]) => live && setData({ plan, acts, profile }));
@@ -168,7 +176,7 @@ export function PlanWeeksScreen({ nav }) {
   if (!data) {
     return (
       <div data-testid="plan-weeks-screen" style={S.page()}>
-        <TopBar title="Plan weeks" onBack={nav.back} />
+        <TopBar title="Guide weeks" onBack={nav.back} />
         <Loading />
       </div>
     );
@@ -179,11 +187,11 @@ export function PlanWeeksScreen({ nav }) {
   if (!plan) {
     return (
       <div data-testid="plan-weeks-screen" style={S.page()}>
-        <TopBar title="Plan weeks" onBack={nav.back} />
+        <TopBar title="Guide weeks" onBack={nav.back} />
         <div style={S.card()}>
-          <div style={{ ...S.body(), marginBottom: 12 }}>There is no plan yet.</div>
+          <div style={{ ...S.body(), marginBottom: 12 }}>There is no running guide. It is optional.</div>
           <Btn kind="primary" onClick={() => nav.go("plan:setup")} testId="make-plan">
-            Make a plan
+            Set up a guide
           </Btn>
         </div>
       </div>
@@ -196,7 +204,7 @@ export function PlanWeeksScreen({ nav }) {
 
   return (
     <div data-testid="plan-weeks-screen" style={S.page()}>
-      <TopBar title="Plan weeks" onBack={nav.back} />
+      <TopBar title="Guide weeks" onBack={nav.back} />
       <div style={S.card()}>
         <div style={S.title()}>{plan.goalName || "Your plan"}</div>
         <div style={{ ...S.body(), marginBottom: 10, fontFamily: MONO, fontSize: 11.5 }}>
@@ -217,7 +225,7 @@ export function PlanWeeksScreen({ nav }) {
           const races = (plan.races || []).filter((r) => r.iso >= w.startIso && r.iso <= end);
           for (const r of races) tags.push(adv ? `${r.priority || "C"} race` : "Race");
           return (
-            <Row key={i} onClick={() => nav.go("plan:week", { weekIndex: i })} testId={`week-row-${i}`} right={<ChevronRight size={18} color={COLORS.textDim} />}>
+            <Row key={i} onClick={() => setOpen(open === i ? null : i)} testId={`week-row-${i}`} right={<ChevronRight size={18} color={COLORS.textDim} style={{ transform: open === i ? "rotate(90deg)" : "none" }} />}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
                 <span style={{ fontFamily: OSWALD, fontSize: 14, textTransform: "uppercase", letterSpacing: 0.5, color: now ? COLORS.accent : COLORS.text }}>
                   Week {w.n} {now ? "· now" : ""}
@@ -231,6 +239,16 @@ export function PlanWeeksScreen({ nav }) {
                 {engine.fmtDate(w.startIso)}
                 {tags.length ? ` · ${tags.join(" · ")}` : ""}
               </div>
+              {open === i && (
+                <div data-testid={`week-detail-${i}`} style={{ ...S.text(), fontSize: 13, lineHeight: 1.5, marginTop: 6 }}>
+                  {weekLayout(w).map((l) => (
+                    <div key={l.kind}>· {l.text}</div>
+                  ))}
+                  <div style={{ ...S.body(), fontSize: 12, marginTop: 4 }}>
+                    Runs logged: {runsDone(acts, w)} of {w.days.filter(engine.isRun).length}. Run on any days. Put an easy day or a rest day between the harder runs.
+                  </div>
+                </div>
+              )}
             </Row>
           );
         })}

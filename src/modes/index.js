@@ -1,6 +1,5 @@
 import { PlanHome } from "../plan/PlanHome.jsx";
 import { PLAN_SCREENS } from "../plan/screens.js";
-import { RunHome } from "../runui/RunHome.jsx";
 import { RUN_SCREENS } from "../runui/screens.js";
 import { SHARED_SCREENS } from "./sharedScreens.js";
 import { MODE_LIST } from "./modeList.js";
@@ -22,7 +21,7 @@ export { ModeHeader, ModeSwitch } from "./ModeHeader.jsx";
    component for the current screen id and gives it one `nav` prop.
 --------------------------------------------------------------- */
 
-const HOMES = { plan: PlanHome, run: RunHome, lift: null };
+const HOMES = { plan: PlanHome, lift: null };
 
 export const MODES = MODE_LIST.map((m) => ({ ...m, Home: HOMES[m.id] }));
 

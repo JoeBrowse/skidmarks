@@ -1,8 +1,8 @@
 # Modes: how to add screens
 
-Skid Marks has three modes: **Plan**, **Run** and **Lift**.
-The mode is saved in `settings.mode` (`"plan" | "run" | "lift"`).
-Every mode home shows the switch "Plan · Run · Lift" at the top.
+Skid Marks has two tabs (version 2.10): **Home** (mode id `"plan"`) and **Lift**.
+The mode is saved in `settings.mode` (`"plan" | "lift"`). The old value `"run"` opens Home.
+Every home shows the switch "Home · Lift" at the top. Run screens (`run:*`) open from Home.
 
 ## Files
 
@@ -11,9 +11,9 @@ Every mode home shows the switch "Plan · Run · Lift" at the top.
 | `src/modes/modeList.js` | The mode list (id, label, description). Data only. |
 | `src/modes/index.js` | The registry. It joins each mode to its home and collects all screens. |
 | `src/modes/ModeHeader.jsx` | The logo, the Settings button and the switch. Put it at the top of each mode home. |
-| `src/plan/PlanHome.jsx` | The Plan home. |
+| `src/plan/PlanHome.jsx` | The Home tab. |
 | `src/plan/screens.js` | The Plan screens (`PLAN_SCREENS`). |
-| `src/runui/RunHome.jsx` | The Run home. |
+| `src/runui/RunHome.jsx` | Run helpers (warm-up row, weather for warm-ups, beta note). There is no Run home. |
 | `src/runui/screens.js` | The Run screens (`RUN_SCREENS`). |
 | `src/modes/sharedScreens.js` | Screens for all modes (`SHARED_SCREENS`), for example Data. |
 

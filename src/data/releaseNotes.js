@@ -23,6 +23,19 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.10.0",
+    released: "2026-12-26",
+    headline: "Two tabs: Home and Lift.",
+    items: [
+      { title: "Two tabs", body: "Home has the run log, the body map and this week. Lift is the gym tracker. The Run tab is gone. GPS recording, file import, guide weeks and run progress open from Home." },
+      { title: "Every logged run counts the same", body: "A run that you log, record, import or get from the watch counts as a guide run of that week. The guide does not move your other runs." },
+      { title: "Guide weeks have no fixed days", body: "Tap a week to see what it can look like and how many runs you logged. Run on the days that suit you." },
+      { title: "Legs and running", body: "When a Lift workout has leg work, the app checks for a long or hard run in the last 24 hours. It also asks if a long run or a hard run comes soon. Then it suggests lighter leg work. This is information only." },
+      { title: "Health Connect (Android)", body: "Data > Health Connect imports the runs that your watch app saves on the phone. The app reads only exercise sessions, distance and heart rate. It is new and not tested on every phone." },
+      { title: "Finer control in the run log", body: "Use the − and + buttons, or tap a value to type it. Recovery now shows as days, for example \"about 2 days\"." },
+    ],
+  },
+  {
     version: "2.9.0",
     released: "2026-12-26",
     headline: "Log first. The plan is optional.",

@@ -28,7 +28,7 @@ export const USE_CHOICES = [
   { id: "both", label: "Both", detail: "Runs and gym days in one week. Each side respects the other. Running is in beta." },
 ];
 
-export const MODE_FOR_USE = { run: "run", lift: "lift", both: "plan" };
+export const MODE_FOR_USE = { run: "plan", lift: "lift", both: "plan" };
 
 const shell = {
   position: "fixed",
