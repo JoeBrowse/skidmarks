@@ -201,3 +201,23 @@ test('2.11.4: guide bar runs, no body map on Home, light outline, full-width pic
   assert.ok(read('../src/components/BodyMap.jsx').includes('THEME.theme === "light"'));
   assert.ok(/width: "100%",\s*boxSizing: "border-box",\s*gap: 10/.test(read('../src/components/ExercisePicker.jsx')));
 });
+
+test('2.11.5: no set colour from another way; an added exercise goes to the bottom', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const { buildLastEntry, setProgressTone } = await import('../src/lib/history.js');
+  const hist = [{ date: '2026-08-19', sets: [{ weight: '30', reps: '8' }], method: 'Barbell' }];
+  const machine = buildLastEntry(hist, '', 'Machine', 'overhead-press');
+  assert.equal(machine.brandMismatch, true);
+  const barbell = buildLastEntry(hist, '', 'Barbell', 'overhead-press');
+  assert.ok(!barbell.brandMismatch);
+  assert.equal(setProgressTone({ weight: '18', reps: '6' }, barbell.sets[0]), 'down');
+  const card = read('../src/components/ExerciseCard.jsx');
+  assert.ok(card.includes('const sameWay = last && !last.brandMismatch ? last : null;'));
+  assert.ok(card.includes('warmupSets(sameWay && sameWay.weight)'));
+  assert.ok(/const lastSets = sameWay && sameWay\.sets/.test(card));
+  const ws = read('../src/screens/WorkoutScreen.jsx');
+  assert.ok(ws.includes('setExercises((prev) => [...prev, ex]);'));
+  assert.ok(!ws.includes('reorderByType'));
+  assert.ok(ws.includes('lastForTone = sameWay && !sameWay.brandMismatch ? sameWay : null'));
+});

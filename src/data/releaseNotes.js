@@ -23,6 +23,16 @@ export const LAST_SEEN_VERSION_KEY = "last-seen-version";
 
 export const RELEASE_NOTES = [
   {
+    version: "2.11.5",
+    released: "2026-12-29",
+    headline: "Fair set colours, and added exercises go to the bottom.",
+    items: [
+      { title: "No red for a new way", body: "The set colours (red, amber, green) compare only with a session done the same way. Your first Machine Shoulder Press has no colour, even when you did Barbell before. The finish summary uses the same rule." },
+      { title: "Warm-up for a new way", body: "The suggested warm-up uses percents when you have not done this way before. It no longer uses the weight of another way." },
+      { title: "Added exercises go to the bottom", body: "An exercise that you add during a workout goes to the bottom of the list. The app does not move it." },
+    ],
+  },
+  {
     version: "2.11.4",
     released: "2026-12-26",
     headline: "The guide runs are a bar on Home.",
