@@ -182,11 +182,15 @@ export function ExerciseCard({
   // from both the set rows and the warm-up ramp; nothing about what gets
   // saved changes, since that has always followed what you typed.
   const showTicks = settings.showSetTicks !== false;
-  const warmups = showWarmupBlock ? warmupSets(last && last.weight) : [];
+  // Version 2.11.5: only an entry done the same way (same method and
+  // brand) can colour the set rows or set the warm-up weights. A Barbell
+  // 30 kg is no guide for a first Machine session.
+  const sameWay = last && !last.brandMismatch ? last : null;
+  const warmups = showWarmupBlock ? warmupSets(sameWay && sameWay.weight) : [];
   // Version 2.11: an exercise with no ramp still gets one set at 50% of the
   // working weight, even when the muscle is warm from an earlier exercise.
   // A light lift has no ramp (the steps collapse), so it gets the one set too.
-  const rampTooLight = showWarmupBlock && warmups.length === 0 && parseFloat(last && last.weight) > 0;
+  const rampTooLight = showWarmupBlock && warmups.length === 0 && parseFloat(sameWay && sameWay.weight) > 0;
   const feeler = settings.showWarmups && (!showWarmupBlock || rampTooLight) && ex.type !== "mobility" && !(loadingsFor(ex.id) || []).length ? feelerSet(last && !last.brandMismatch && last.weight, ex.type) : null;
   // Version 2.11: the target rep range (programme, or set here for a free workout).
   const range = normaliseRange(meta.repLow != null ? meta.repLow : ex.targetRepLow, meta.repHigh != null ? meta.repHigh : ex.targetRepHigh) || (ex.targetReps && ex.targetReps > 1 ? normaliseRange(ex.targetReps, ex.targetReps) : null);
@@ -704,7 +708,8 @@ export function ExerciseCard({
         const isDone = !showTicks || s.done !== false;
         // Older records stored a single set on the record itself rather
         // than in a sets array, so fall back to that for the first row.
-        const lastSets = last && last.sets && last.sets.length ? last.sets : last ? [{ weight: last.weight, reps: last.reps }] : [];
+        // No colour when the last entry was another way (version 2.11.5).
+        const lastSets = sameWay && sameWay.sets && sameWay.sets.length ? sameWay.sets : sameWay ? [{ weight: sameWay.weight, reps: sameWay.reps }] : [];
         const tone = setToneStyle(setProgressTone(s, lastSets[i]));
         const toneStyle = tone ? { border: `${tone.borderWidth}px solid ${tone.borderColor}` } : null;
         return (

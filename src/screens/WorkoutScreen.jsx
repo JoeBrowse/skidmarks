@@ -5,13 +5,13 @@ import { SPLITS } from "../data/splits.js";
 import { dateStrOf, friendlyDateTime, sortByAt, todayStr } from "../lib/dates.js";
 import { registerCustomExercise } from "../lib/exerciseLibrary.js";
 import { methodsFor, defaultMethodFor, isMachineExercise } from "../lib/exercises.js";
-import { getTopSet, setHasData, setProgressTone } from "../lib/history.js";
+import { getTopSet, setHasData, setProgressTone, buildLastEntry } from "../lib/history.js";
 import { recordProgrammeSession } from "../lib/programmes.js";
 import { PB_EXERCISE_IDS, beatsRecord, bodyWeightPct } from "../lib/progression.js";
 import { blankSets, restSecondsFor, startedRest, toggledRestPause, addedRestTime, useRestCountdown } from "../lib/rest.js";
 import { capHistory } from "../lib/settings.js";
 import { safeGet, safeSet, safeDelete } from "../lib/storage.js";
-import { pickSmartForMuscle, buildWorkout, reorderByType } from "../lib/workoutBuilder.js";
+import { pickSmartForMuscle, buildWorkout } from "../lib/workoutBuilder.js";
 import { hexToRgba, COLORS, SUPERSET_COLORS } from "../theme.js";
 import { BackdatePicker } from "../components/BackdatePicker.jsx";
 import { ExerciseCard } from "../components/ExerciseCard.jsx";
@@ -351,7 +351,9 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
   }
 
   async function addExerciseMidWorkout(ex, way) {
-    setExercises((prev) => reorderByType([...prev, ex]));
+    // Version 2.11.5: an exercise added during a workout goes to the
+    // bottom. The user chose to do it now, so the order must not move it.
+    setExercises((prev) => [...prev, ex]);
     // Version 2.11: the way picked in the bubbles (for example Dumbbell).
     if (way) setMeta((prev) => ({ ...prev, [ex.id]: { ...prev[ex.id], method: way } }));
     setSets((prev) => ({ ...prev, [ex.id]: prev[ex.id] || blankSets(settingsRef.current) }));
@@ -455,7 +457,11 @@ export function WorkoutScreen({ split, selection, presetExercises, presetSuperse
       if (ex.notes) histEntry.notes = ex.notes;
       if (supersetPartners[ex.id]) histEntry.supersetWith = supersetPartners[ex.id];
       const prevHist = (await safeGet(`ex-history:${ex.id}`)) || [];
-      const lastForTone = prevHist.length ? prevHist[prevHist.length - 1] : null;
+      // Version 2.11.5: compare only with the last entry done the same way,
+      // as the card does. A first Machine session has nothing to beat.
+      const advanced = settingsRef.current && settingsRef.current.appMode === "advanced";
+      const sameWay = buildLastEntry(prevHist, advanced ? ex.brand || "" : "", methodsFor(ex.id).length > 1 ? ex.method || "" : "", ex.id);
+      const lastForTone = sameWay && !sameWay.brandMismatch ? sameWay : null;
       const lastSetsForTone =
         lastForTone && lastForTone.sets && lastForTone.sets.length
           ? lastForTone.sets
